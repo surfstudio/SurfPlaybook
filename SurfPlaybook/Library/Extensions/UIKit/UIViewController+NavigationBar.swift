@@ -20,6 +20,8 @@ struct NavigationBarItemModel {
 enum NavigationBarItemStyle {
     case search
     case sort
+    /// Кнопка смены темы, иконка показывает тему, на которую переключит тап
+    case theme(isDark: Bool)
 
     var image: UIImage {
         switch self {
@@ -27,6 +29,21 @@ enum NavigationBarItemStyle {
             return Resources.Assets.Icons.bigSearch.image
         case .sort:
             return Resources.Assets.Icons.sort.image
+        case .theme(let isDark):
+            guard #available(iOS 13.0, *) else {
+                return UIImage()
+            }
+            return UIImage(systemName: isDark ? "sun.max" : "moon") ?? UIImage()
+        }
+    }
+
+    /// Подпись для VoiceOver и UI-тестов, `nil` — системная по умолчанию
+    var accessibilityLabel: String? {
+        switch self {
+        case .search, .sort:
+            return nil
+        case .theme:
+            return "Toggle theme"
         }
     }
 }
@@ -65,15 +82,59 @@ extension UIViewController {
 
 }
 
+// MARK: - Theme toggle
+
+extension UIViewController {
+
+    /// Модель кнопки смены темы для навбара.
+    ///
+    /// Возвращает `nil` на iOS ниже 13, где нет темной темы.
+    /// Тап переключает `overrideUserInterfaceStyle` у всех окон сцены
+    /// между светлой и темной темой. Тема живет до перезапуска приложения.
+    var themeToggleBarItem: NavigationBarItemModel? {
+        guard #available(iOS 13.0, *) else {
+            return nil
+        }
+        return .init(style: .theme(isDark: isDarkInterfaceStyle),
+                     selector: #selector(playbookToggleInterfaceStyle(_:)))
+    }
+
+}
+
+// MARK: - Theme toggle private methods
+
+private extension UIViewController {
+
+    @available(iOS 13.0, *)
+    var isDarkInterfaceStyle: Bool {
+        let window = view.window ?? UIApplication.firstKeyWindow
+        return (window?.traitCollection ?? traitCollection).userInterfaceStyle == .dark
+    }
+
+    @available(iOS 13.0, *)
+    @objc
+    func playbookToggleInterfaceStyle(_ sender: UIBarButtonItem) {
+        let isDark = !isDarkInterfaceStyle
+        let windows = view.window?.windowScene?.windows ?? []
+        windows.forEach { $0.overrideUserInterfaceStyle = isDark ? .dark : .light }
+        sender.image = NavigationBarItemStyle.theme(isDark: isDark).image
+    }
+
+}
+
 // MARK: - Fileprivate UIViewController extension
 
 fileprivate extension UIViewController {
 
     func getBarButtonItem(by model: NavigationBarItemModel) -> UIBarButtonItem {
-        return UIBarButtonItem(image: model.style.image,
-                               style: .plain,
-                               target: self,
-                               action: model.selector)
+        let item = UIBarButtonItem(image: model.style.image,
+                                   style: .plain,
+                                   target: self,
+                                   action: model.selector)
+        if let accessibilityLabel = model.style.accessibilityLabel {
+            item.accessibilityLabel = accessibilityLabel
+        }
+        return item
     }
 
 }

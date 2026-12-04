@@ -54,6 +54,7 @@ private extension UIKitPageViewController {
 
     func configureNavigationBar(title: String) {
         navigationItem.title = title
+        addRightBarButtons([themeToggleBarItem].compactMap { $0 })
     }
 
     func configureTableView() {
