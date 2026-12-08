@@ -3,6 +3,9 @@
 ## Unreleased
 
 - **добавлена** кнопка смены темы (светлая / темная) в навбаре страниц компонентов `PlaybookPage` и `PlaybookUIKitPage`: переключает `overrideUserInterfaceStyle` у окон сцены на лету
+- **добавлен** метод `Playbook.clear()`, очищающий главы, UIKit-страницы и flow-координаторы: применимо, если Playbook встроен прямо в приложение (например, в Debug-экран)
+- **изменено** снимки для превью компонентов создаются асинхронно: `PlaybookContainer.makeSnapshot()` заменен на `makeSnapshot(with:)` с completion-замыканием (**breaking** для собственных реализаций `PlaybookContainer`), готовые снимки хранятся в кэше `PlaybookSnapshotsCache`, ячейки страниц обновляют превью по мере готовности снимков
+- **изменено** минимальная версия iOS поднята до 16 (SPM, CocoaPods), удалены ветвления `#available` / `@available` и legacy-код для iOS < 16
 
 ## 1.6.0
 
