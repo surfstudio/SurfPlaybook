@@ -137,7 +137,7 @@
 			);
 			mainGroup = 90F388A3263C57D9005AB9DE;
 			packageReferences = (
-				90F388CB263C593B005AB9DE /* XCRemoteSwiftPackageReference "SurfPlaybook" */,
+				90F388CB263C593B005AB9DE /* XCLocalSwiftPackageReference ".." */,
 			);
 			productRefGroup = 90F388AD263C57D9005AB9DE /* Products */;
 			projectDirPath = "";
@@ -364,21 +364,17 @@
 		};
 /* End XCConfigurationList section */
 
-/* Begin XCRemoteSwiftPackageReference section */
-		90F388CB263C593B005AB9DE /* XCRemoteSwiftPackageReference "SurfPlaybook" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/chausovSurfStudio/SurfPlaybook";
-			requirement = {
-				kind = revision;
-				revision = b427fedb4953b110da56298c04420ca3bdd09a55;
-			};
+/* Begin XCLocalSwiftPackageReference section */
+		90F388CB263C593B005AB9DE /* XCLocalSwiftPackageReference ".." */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ..;
 		};
-/* End XCRemoteSwiftPackageReference section */
+/* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
 		90F388CC263C593B005AB9DE /* SurfPlaybook */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = 90F388CB263C593B005AB9DE /* XCRemoteSwiftPackageReference "SurfPlaybook" */;
+			package = 90F388CB263C593B005AB9DE /* XCLocalSwiftPackageReference ".." */;
 			productName = SurfPlaybook;
 		};
 /* End XCSwiftPackageProductDependency section */
