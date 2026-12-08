@@ -9,7 +9,6 @@
 import SurfPlaybook
 import SwiftUI
 
-@available(iOS 15, *)
 extension ControlsChapter {
 
     var horizontalPinView: PlaybookPage {
@@ -38,7 +37,6 @@ extension ControlsChapter {
 
 }
 
-@available(iOS 15, *)
 private enum PinViewFactoryPreset: UInt, StringRepresentable, CaseIterable {
     case four = 4
     case five
@@ -51,7 +49,6 @@ private enum PinViewFactoryPreset: UInt, StringRepresentable, CaseIterable {
     }
 }
 
-@available(iOS 15, *)
 private enum HPinViewFactory {
 
     static func generate(for preset: PinViewFactoryPreset) -> PlaybookContainerProvider {
@@ -68,7 +65,6 @@ private enum HPinViewFactory {
 
 }
 
-@available(iOS 15, *)
 private enum VPinViewFactory {
 
     static func generate(for preset: PinViewFactoryPreset) -> PlaybookContainerProvider {

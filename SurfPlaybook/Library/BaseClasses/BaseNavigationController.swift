@@ -32,31 +32,18 @@ final class BaseNavigationController: UINavigationController {
 private extension BaseNavigationController {
 
     func configureAppearance() {
-        if #available(iOS 13.0, *) {
-            let appearance = UINavigationBarAppearance()
-            appearance.configureWithOpaqueBackground()
-            appearance.backgroundColor = Colors.NavigationBar.background
-            appearance.titleTextAttributes = [.foregroundColor: Colors.NavigationBar.text,
-                                              .font: Constants.titleFont]
-            appearance.shadowColor = .clear
+        let appearance = UINavigationBarAppearance()
+        appearance.configureWithOpaqueBackground()
+        appearance.backgroundColor = Colors.NavigationBar.background
+        appearance.titleTextAttributes = [.foregroundColor: Colors.NavigationBar.text,
+                                          .font: Constants.titleFont]
+        appearance.shadowColor = .clear
 
-            let backImage = Resources.Assets.Icons.backArrow.image
-            appearance.setBackIndicatorImage(backImage, transitionMaskImage: backImage)
+        let backImage = Resources.Assets.Icons.backArrow.image
+        appearance.setBackIndicatorImage(backImage, transitionMaskImage: backImage)
 
-            navigationBar.standardAppearance = appearance
-            navigationBar.scrollEdgeAppearance = appearance
-        } else {
-            navigationBar.barTintColor = Colors.NavigationBar.background
-            navigationBar.titleTextAttributes = [.foregroundColor: Colors.NavigationBar.text,
-                                                 .font: Constants.titleFont]
-            navigationBar.shadowImage = UIImage()
-            navigationBar.setBackgroundImage(UIImage(), for: .default)
-            navigationBar.barStyle = .default
-            navigationBar.isTranslucent = false
-
-            navigationBar.backIndicatorImage = Resources.Assets.Icons.backArrow.image
-            navigationBar.backIndicatorTransitionMaskImage = Resources.Assets.Icons.backArrow.image
-        }
+        navigationBar.standardAppearance = appearance
+        navigationBar.scrollEdgeAppearance = appearance
         navigationBar.tintColor = Colors.NavigationBar.tint
     }
 
@@ -70,16 +57,11 @@ extension BaseNavigationController: UINavigationControllerDelegate {
                               willShow viewController: UIViewController,
                               animated: Bool) {
         // убираем слово "назад" из кнопки со стрелкой
-        if #available(iOS 14.0, *) {
-            // настраиваем имя экрана в списке, который открывается по лонгтапу по стрелке навбара
-            let title = navigationController.topViewController?.navigationItem.title?.normalized()
-                ?? navigationController.topViewController?.navigationItem.backButtonTitle
-            navigationController.topViewController?.navigationItem.backButtonTitle = title
-            navigationController.topViewController?.navigationItem.backButtonDisplayMode = .minimal
-        } else {
-            let item = UIBarButtonItem(title: "", style: .plain, target: nil, action: nil)
-            navigationController.topViewController?.navigationItem.backBarButtonItem = item
-        }
+        // настраиваем имя экрана в списке, который открывается по лонгтапу по стрелке навбара
+        let title = navigationController.topViewController?.navigationItem.title?.normalized()
+            ?? navigationController.topViewController?.navigationItem.backButtonTitle
+        navigationController.topViewController?.navigationItem.backButtonTitle = title
+        navigationController.topViewController?.navigationItem.backButtonDisplayMode = .minimal
     }
 
 }

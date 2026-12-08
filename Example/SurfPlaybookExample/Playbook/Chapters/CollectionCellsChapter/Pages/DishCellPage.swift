@@ -9,7 +9,6 @@
 import SurfPlaybook
 import UIKit
 
-@available(iOS 13.0, *)
 extension CollectionCellsChapter {
 
     var dishCell: PlaybookPage {
@@ -41,7 +40,6 @@ private enum DishCellFactoryPreset: StringRepresentable, CaseIterable {
     }
 }
 
-@available(iOS 13.0, *)
 private enum DishCellFactory {
 
     static func generate(for preset: DishCellFactoryPreset) -> PlaybookContainerProvider {

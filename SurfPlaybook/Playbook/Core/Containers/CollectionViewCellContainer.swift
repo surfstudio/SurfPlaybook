@@ -12,7 +12,6 @@ typealias CollectionAdapter = UICollectionViewDelegate & UICollectionViewDataSou
 public typealias PlaybookCollectionCell = UICollectionViewCell & PlaybookCellConfigurable
 
 /// Реализация `PlaybookContainer`, для компонентов типа `UICollectionViewCell`.
-@available(iOS 13.0, *)
 public class CollectionViewCellContainer<Cell: PlaybookCollectionCell>: UIView, CollectionAdapter {
 
     // MARK: - Nested Types
@@ -88,7 +87,6 @@ public class CollectionViewCellContainer<Cell: PlaybookCollectionCell>: UIView, 
 
 // MARK: - PlaybookContainer
 
-@available(iOS 13.0, *)
 extension CollectionViewCellContainer: PlaybookContainer {
 
     public func loadView() -> UIView {
@@ -112,7 +110,6 @@ extension CollectionViewCellContainer: PlaybookContainer {
 
 // MARK: - UICollectionViewCompositionalLayoutDelegate
 
-@available(iOS 13.0, *)
 extension CollectionViewCellContainer: UICollectionViewCompositionalLayoutDelegate {
 
     public func sectionProvider(for section: Int) -> NSCollectionLayoutSection? {

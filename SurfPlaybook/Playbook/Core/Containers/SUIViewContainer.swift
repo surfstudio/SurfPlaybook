@@ -9,7 +9,6 @@ import UIKit
 import SwiftUI
 
 /// Реализация `PlaybookContainer`, для компонентов типа `SwiftUI.View`.
-@available(iOS 13.0, *)
 public class SUIViewContainer<View: SwiftUI.View>: UIView {
 
     // MARK: - Private Properties
@@ -51,7 +50,6 @@ public class SUIViewContainer<View: SwiftUI.View>: UIView {
 
 // MARK: - PlaybookContainer
 
-@available(iOS 13.0, *)
 extension SUIViewContainer: PlaybookContainer {
 
     public func loadView() -> UIView {
@@ -97,11 +95,7 @@ extension SUIViewContainer: PlaybookContainer {
     }
 
     public func makeSnapshot() -> UIImage? {
-        if #available(iOS 16, *) {
-            ImageRenderer(content: viewFactory().padding(12)).uiImage
-        } else {
-            loadView().snapshot()
-        }
+        ImageRenderer(content: viewFactory().padding(12)).uiImage
     }
 
 }

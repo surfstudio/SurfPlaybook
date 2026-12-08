@@ -8,7 +8,6 @@
 
 import SwiftUI
 
-@available(iOS 13, *)
 struct ShakeEffect: GeometryEffect {
     var amount: CGFloat
     var shakesPerUnit: CGFloat
@@ -24,7 +23,6 @@ struct ShakeEffect: GeometryEffect {
     }
 }
 
-@available(iOS 13, *)
 public extension View {
     /// Анимация тряски
     ///  - Parameters:

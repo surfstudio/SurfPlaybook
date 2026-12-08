@@ -16,12 +16,8 @@ final class ControlsChapter {
         chapter
             .add(page: textField)
             .add(page: commonButton)
-
-        if #available(iOS 15, *) {
-            chapter
-                .add(page: horizontalPinView)
-                .add(page: verticalPinView)
-        }
+            .add(page: horizontalPinView)
+            .add(page: verticalPinView)
 
         return chapter
     }

@@ -17,15 +17,11 @@ extension UIApplication {
     }
 
     static var firstKeyWindow: UIWindow? {
-        if #available(iOS 13.0, *) {
-            UIApplication
-                .shared
-                .connectedScenes
-                .flatMap { ($0 as? UIWindowScene)?.windows ?? [] }
-                .first { $0.isKeyWindow }
-        } else {
-            UIApplication.shared.keyWindow
-        }
+        UIApplication
+            .shared
+            .connectedScenes
+            .flatMap { ($0 as? UIWindowScene)?.windows ?? [] }
+            .first { $0.isKeyWindow }
     }
 
     // MARK: - Static Methods
