@@ -16,11 +16,10 @@ jobs:
     runs-on: macos-latest
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v5
     - name: Set up Ruby
       uses: ruby/setup-ruby@v1
       with:
-        ruby-version-file: .ruby-version
         bundler: 2.4.22
         bundler-cache: true
     - name: Init
