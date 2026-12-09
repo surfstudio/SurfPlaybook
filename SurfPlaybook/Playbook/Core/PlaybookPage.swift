@@ -35,7 +35,7 @@ public struct PlaybookPage {
     let description: String?
     // она же будет уметь делать snapshot
     // и при необходимости просить контроллер
-    let config: PlaybookContainerProvider
+    let previewConfig: PlaybookContainerProvider
     var snapshot: UIImage? {
         return PlaybookSnapshotsCache.shared.get(page: self)
     }
@@ -45,7 +45,7 @@ public struct PlaybookPage {
     /// Это сделано для того, чтобы в частном случае можно было в `config` записать
     /// эксклюзивную конфигурацию для snapshot, с дополнительным фоном или отключенными анимациями.
     var preferredConfig: PlaybookContainerProvider {
-        presets.first?.config ?? config
+        presets.first?.config ?? previewConfig
     }
 
     // MARK: - Public Properties
@@ -72,6 +72,7 @@ public struct PlaybookPage {
     ///         и возвращаться UIView, его содержащее
     ///  - Warning: Снимок для превью компонента делается с `config`, а не с `presets`.
     ///  В случае, если UI-компонент **анимирован** и анимации **искажают** его preview или оставляют его **пустым**,
+    ///  либо если контент пресета неудобен для превью,
     /// можно передать в `config` уникальную конфигурацию с отключенной анимацией,
     /// а конфигурацию для показа установить в `presets`.
     public init(name: String,
@@ -79,7 +80,7 @@ public struct PlaybookPage {
                 config: @escaping PlaybookContainerProvider) {
         self.name = name
         self.description = description
-        self.config = config
+        self.previewConfig = config
     }
 
 }
