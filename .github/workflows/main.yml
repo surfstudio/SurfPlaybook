@@ -16,11 +16,15 @@ jobs:
     runs-on: macos-latest
 
     steps:
-    - uses: actions/checkout@v2
+    - uses: actions/checkout@v5
+    - name: Set up Ruby
+      uses: ruby/setup-ruby@v1
+      with:
+        bundler: 2.4.22
+        bundler-cache: true
     - name: Init
       run: |
-        gem install xcpretty -N
-        make init
+        bundle exec pod install --repo-update
     - name: Build
       run: |
         make build
