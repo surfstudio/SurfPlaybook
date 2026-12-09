@@ -8,16 +8,17 @@
 import UIKit
 import Foundation
 
+/// Кэш снапшотов страниц.
+///
+/// Работает только на главном потоке: чтение, запись и отправка
+/// `didUpdateNotification` выполняются на main.
 final class PlaybookSnapshotsCache {
 
-    // MARK: - Snared
+    // MARK: - Shared
 
-    static var shared = PlaybookSnapshotsCache()
+    static let shared = PlaybookSnapshotsCache()
 
     static let didUpdateNotification = Notification.Name("playbook-snapshots-updated")
-
-    /// Поток для синхронизации изменения кэша
-    private static let queue: DispatchQueue = .init(label: "PlaybookSnapshotsCache")
 
     // MARK: - Private Properties
 
@@ -40,16 +41,22 @@ final class PlaybookSnapshotsCache {
     }
 
     func add(page: PlaybookPage) {
-        page.config(nil).makeSnapshot { snapshot in
-            Self.queue.sync { [weak self] in
+        page.config(nil).makeSnapshot { [weak self] snapshot in
+            // `makeSnapshot(with:)` публичный, completion может прийти с любого потока
+            let save: () -> Void = {
                 self?.snapshots[page.snapshotKey] = snapshot
             }
-
+            if Thread.isMainThread {
+                save()
+            } else {
+                DispatchQueue.main.async(execute: save)
+            }
         }
     }
 
     func get(page: PlaybookPage) -> UIImage? {
-        snapshots[page.snapshotKey] ?? .init()
+        dispatchPrecondition(condition: .onQueue(.main))
+        return snapshots[page.snapshotKey] ?? .init()
     }
 
 }
