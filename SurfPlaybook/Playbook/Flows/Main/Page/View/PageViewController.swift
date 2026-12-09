@@ -65,9 +65,11 @@ private extension PageViewController {
 
     func configureNavigationBar(with page: PlaybookPage) {
         navigationItem.title = page.name
-        if !page.presets.isEmpty {
-            addRightBarButton(.init(style: .sort, selector: #selector(showPresets)))
-        }
+        let presetsItem: NavigationBarItemModel? = page.presets.isEmpty
+            ? nil
+            : .init(style: .sort, selector: #selector(showPresets))
+        // правые кнопки идут справа налево: пресеты крайние, тема рядом
+        addRightBarButtons([presetsItem, themeToggleBarItem].compactMap { $0 })
     }
 
     func configureContent(contentView: UIView) {

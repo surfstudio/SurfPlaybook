@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **добавлена** кнопка смены темы (светлая / темная) в навбаре страниц компонентов `PlaybookPage` и `PlaybookUIKitPage`: переключает `overrideUserInterfaceStyle` у окон сцены на лету
+
 ## 1.6.0
 
 - настроена автоматическая публикация docc документации при пуше в main
