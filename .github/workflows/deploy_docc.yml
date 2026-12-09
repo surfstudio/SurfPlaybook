@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -26,11 +27,17 @@ jobs:
 
     steps:
       - name: Checkout 🛎️
-        uses: actions/checkout@v3
+        uses: actions/checkout@v5
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          bundler: 2.4.22
+          bundler-cache: true
 
       - name: Init
         run: |
-          make init
+          bundle exec pod install --repo-update
 
       - name: Build DocC
         run: |
