@@ -1,6 +1,6 @@
 Pod::Spec.new do |spec|
   spec.name         = "SurfPlaybook"
-  spec.version      = "1.6.0"
+  spec.version      = "2.0.0-alpha"
   spec.summary      = "iOS framework for Playbook"
   spec.homepage     = "https://github.com/surfstudio/SurfPlaybook"
   spec.license      = { :type => "MIT", :file => "LICENSE" }

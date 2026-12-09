@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.0.0-alpha
 
 - **добавлена** кнопка смены темы (светлая / темная) в навбаре страниц компонентов `PlaybookPage` и `PlaybookUIKitPage`: переключает `overrideUserInterfaceStyle` у окон сцены на лету
 - **добавлен** метод `Playbook.clear()`, очищающий главы, UIKit-страницы и flow-координаторы: применимо, если Playbook встроен прямо в приложение (например, в Debug-экран)
