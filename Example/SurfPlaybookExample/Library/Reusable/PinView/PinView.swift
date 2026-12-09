@@ -8,7 +8,6 @@
 
 import SwiftUI
 
-@available(iOS 15.0, *)
 public struct PinView: View {
 
     // MARK: - Metrics

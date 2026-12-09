@@ -7,14 +7,12 @@
 
 import UIKit
 
-@available(iOS 13.0, *  )
 public protocol UICollectionViewCompositionalLayoutDelegate: AnyObject {
 
     func sectionProvider(for section: Int) -> NSCollectionLayoutSection?
 
 }
 
-@available(iOS 13.0, *  )
 extension UICollectionViewCompositionalLayoutDelegate {
 
     public func makeCompositionalLayout() -> UICollectionViewCompositionalLayout {

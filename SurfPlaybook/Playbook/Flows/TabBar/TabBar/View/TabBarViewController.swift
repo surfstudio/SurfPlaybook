@@ -115,26 +115,15 @@ private extension TabBarViewController {
             NSAttributedString.Key.foregroundColor: Colors.TabBar.selectedItemTint
         ]
 
-        if #available(iOS 13, *) {
-            let appearance = tabBar.standardAppearance.copy()
-            appearance.backgroundImage = backgroundImage
-            appearance.shadowImage = shadowImage
-            appearance.stackedLayoutAppearance.normal.iconColor = Colors.TabBar.itemTint
-            appearance.stackedLayoutAppearance.selected.iconColor = Colors.TabBar.selectedItemTint
-            appearance.stackedLayoutAppearance.normal.titleTextAttributes = normalTitleAttributes
-            appearance.stackedLayoutAppearance.selected.titleTextAttributes = selectedTitleAttributes
-            tabBar.standardAppearance = appearance
-            if #available(iOS 15, *) {
-                tabBar.scrollEdgeAppearance = appearance
-            }
-        } else {
-            tabBar.backgroundImage = backgroundImage
-            tabBar.shadowImage = shadowImage
-            tabBar.tintColor = Colors.TabBar.selectedItemTint
-            tabBar.unselectedItemTintColor = Colors.TabBar.itemTint
-            UITabBarItem.appearance().setTitleTextAttributes(normalTitleAttributes, for: .normal)
-            UITabBarItem.appearance().setTitleTextAttributes(selectedTitleAttributes, for: .selected)
-        }
+        let appearance = tabBar.standardAppearance.copy()
+        appearance.backgroundImage = backgroundImage
+        appearance.shadowImage = shadowImage
+        appearance.stackedLayoutAppearance.normal.iconColor = Colors.TabBar.itemTint
+        appearance.stackedLayoutAppearance.selected.iconColor = Colors.TabBar.selectedItemTint
+        appearance.stackedLayoutAppearance.normal.titleTextAttributes = normalTitleAttributes
+        appearance.stackedLayoutAppearance.selected.titleTextAttributes = selectedTitleAttributes
+        tabBar.standardAppearance = appearance
+        tabBar.scrollEdgeAppearance = appearance
     }
 
 }

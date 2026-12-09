@@ -8,7 +8,6 @@
 
 import SwiftUI
 
-@available(iOS 13.0, *)
 extension Binding where Value == Bool {
     init(binding: Binding<(some Any)?>) {
         self.init(
@@ -25,7 +24,6 @@ extension Binding where Value == Bool {
     }
 }
 
-@available(iOS 13.0, *)
 extension Binding {
     /// Трансформирует binding с опциональным значением в `Binding<Bool>`.
     func mapToBool<Wrapped>() -> Binding<Bool> where Value == Wrapped? {
@@ -33,7 +31,6 @@ extension Binding {
     }
 }
 
-@available(iOS 13.0, *)
 extension Binding where Value: Equatable {
 
     /// Создает binding, который `true` при равенстве значения с переданным.

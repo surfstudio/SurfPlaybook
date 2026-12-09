@@ -24,7 +24,7 @@ final class TestChapter {
 private extension TestChapter {
 
     var label: PlaybookPage {
-        return PlaybookPage(name: "UILabel", description: nil) { () -> UIView in
+        return PlaybookPage(name: "UILabel", description: nil) { _ in
             let label = UILabel()
             label.text = "Test"
             let container = ViewContainer(label, width: nil, height: nil)

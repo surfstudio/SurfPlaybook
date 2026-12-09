@@ -9,7 +9,6 @@
 import UIKit
 import SwiftUI
 
-@available(iOS 13.0, *)
 extension UIViewController {
 
     @discardableResult
@@ -17,9 +16,7 @@ extension UIViewController {
         let hostingController = UIHostingController(rootView: view)
         addChild(hostingController)
         hostingController.didMove(toParent: self)
-        if #available(iOS 16.0, *) {
-            hostingController.sizingOptions = [.intrinsicContentSize]
-        }
+        hostingController.sizingOptions = [.intrinsicContentSize]
         return hostingController
     }
 

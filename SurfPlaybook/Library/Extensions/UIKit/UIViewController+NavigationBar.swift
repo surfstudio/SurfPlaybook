@@ -30,9 +30,6 @@ enum NavigationBarItemStyle {
         case .sort:
             return Resources.Assets.Icons.sort.image
         case .theme(let isDark):
-            guard #available(iOS 13.0, *) else {
-                return UIImage()
-            }
             return UIImage(systemName: isDark ? "sun.max" : "moon") ?? UIImage()
         }
     }
@@ -88,13 +85,9 @@ extension UIViewController {
 
     /// Модель кнопки смены темы для навбара.
     ///
-    /// Возвращает `nil` на iOS ниже 13, где нет темной темы.
     /// Тап переключает `overrideUserInterfaceStyle` у всех окон сцены
     /// между светлой и темной темой. Тема живет до перезапуска приложения.
-    var themeToggleBarItem: NavigationBarItemModel? {
-        guard #available(iOS 13.0, *) else {
-            return nil
-        }
+    var themeToggleBarItem: NavigationBarItemModel {
         return .init(style: .theme(isDark: isDarkInterfaceStyle),
                      selector: #selector(playbookToggleInterfaceStyle(_:)))
     }
@@ -105,13 +98,11 @@ extension UIViewController {
 
 private extension UIViewController {
 
-    @available(iOS 13.0, *)
     var isDarkInterfaceStyle: Bool {
         let window = view.window ?? UIApplication.firstKeyWindow
         return (window?.traitCollection ?? traitCollection).userInterfaceStyle == .dark
     }
 
-    @available(iOS 13.0, *)
     @objc
     func playbookToggleInterfaceStyle(_ sender: UIBarButtonItem) {
         let isDark = !isDarkInterfaceStyle

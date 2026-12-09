@@ -137,7 +137,7 @@
 			);
 			mainGroup = 90F388A3263C57D9005AB9DE;
 			packageReferences = (
-				90F388CB263C593B005AB9DE /* XCRemoteSwiftPackageReference "SurfPlaybook" */,
+				90F388CB263C593B005AB9DE /* XCLocalSwiftPackageReference ".." */,
 			);
 			productRefGroup = 90F388AD263C57D9005AB9DE /* Products */;
 			projectDirPath = "";
@@ -236,7 +236,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 14.3;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -291,7 +291,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 14.3;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				SDKROOT = iphoneos;
@@ -309,7 +309,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = EFAAG9GXN4;
 				INFOPLIST_FILE = SurfPlaybookSPM/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 12.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -329,7 +329,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = EFAAG9GXN4;
 				INFOPLIST_FILE = SurfPlaybookSPM/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 12.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -364,21 +364,17 @@
 		};
 /* End XCConfigurationList section */
 
-/* Begin XCRemoteSwiftPackageReference section */
-		90F388CB263C593B005AB9DE /* XCRemoteSwiftPackageReference "SurfPlaybook" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/chausovSurfStudio/SurfPlaybook";
-			requirement = {
-				kind = revision;
-				revision = b427fedb4953b110da56298c04420ca3bdd09a55;
-			};
+/* Begin XCLocalSwiftPackageReference section */
+		90F388CB263C593B005AB9DE /* XCLocalSwiftPackageReference ".." */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ..;
 		};
-/* End XCRemoteSwiftPackageReference section */
+/* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
 		90F388CC263C593B005AB9DE /* SurfPlaybook */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = 90F388CB263C593B005AB9DE /* XCRemoteSwiftPackageReference "SurfPlaybook" */;
+			package = 90F388CB263C593B005AB9DE /* XCLocalSwiftPackageReference ".." */;
 			productName = SurfPlaybook;
 		};
 /* End XCSwiftPackageProductDependency section */
