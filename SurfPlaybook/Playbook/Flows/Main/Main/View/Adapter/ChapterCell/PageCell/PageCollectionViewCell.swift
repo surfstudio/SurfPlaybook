@@ -28,6 +28,13 @@ final class PageCollectionViewCell: UICollectionViewCell {
         configureAppearance()
     }
 
+    override func prepareForReuse() {
+        super.prepareForReuse()
+        NotificationCenter.default.removeObserver(self)
+        model = nil
+        snapshotImageView.image = nil
+    }
+
     override func draw(_ rect: CGRect) {
         super.draw(rect)
         configureShadow()
@@ -61,13 +68,19 @@ final class PageCollectionViewCell: UICollectionViewCell {
         self.model = model
 
         NotificationCenter.default.removeObserver(self)
-        NotificationCenter.default.addObserver(
-            self,
-            selector: #selector(tryUpdateImage),
-            name: PlaybookSnapshotsCache.didUpdateNotification,
-            object: nil
-        )
-        tryUpdateImage()
+
+        if let snapshot = PlaybookSnapshotsCache.shared.get(page: model.playbookPage) {
+            setImage(snapshot)
+        } else {
+            setImage(nil)
+            NotificationCenter.default.addObserver(
+                self,
+                selector: #selector(tryUpdateImage),
+                name: PlaybookSnapshotsCache.didUpdateNotification,
+                object: nil
+            )
+            PlaybookSnapshotsCache.shared.add(page: model.playbookPage)
+        }
     }
 
 }
@@ -115,7 +128,11 @@ private extension PageCollectionViewCell {
 
     @objc
     func tryUpdateImage() {
-        setImage(model?.playbookPage.snapshot)
+        guard let image = model?.playbookPage.snapshot else {
+            return
+        }
+        setImage(image)
+        NotificationCenter.default.removeObserver(self)
     }
 
 }
