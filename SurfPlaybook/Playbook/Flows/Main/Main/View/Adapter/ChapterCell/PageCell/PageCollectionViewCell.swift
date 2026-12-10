@@ -10,6 +10,12 @@ import UIKit
 
 final class PageCollectionViewCell: UICollectionViewCell {
 
+    // MARK: - Constants
+
+    private enum Constants {
+        static let cornerRadius: CGFloat = 12
+    }
+
     // MARK: - IBOutlets
 
     @IBOutlet private weak var containerView: UIView!
@@ -35,9 +41,13 @@ final class PageCollectionViewCell: UICollectionViewCell {
         snapshotImageView.image = nil
     }
 
-    override func draw(_ rect: CGRect) {
-        super.draw(rect)
-        configureShadow()
+    override func layoutSubviews() {
+        super.layoutSubviews()
+
+        containerView.layer.shadowPath = UIBezierPath(
+            roundedRect: containerView.bounds,
+            cornerRadius: Constants.cornerRadius
+        ).cgPath
     }
 
     deinit {
@@ -96,11 +106,13 @@ private extension PageCollectionViewCell {
         backgroundColor = .clear
 
         snapshotImageView.contentMode = .scaleAspectFit
-        containerView.layer.cornerRadius = 12
+        containerView.layer.cornerRadius = Constants.cornerRadius
         containerView.backgroundColor = Colors.Main.background
 
         includePresetsImageView.contentMode = .scaleAspectFit
         includePresetsImageView.image = Resources.Assets.Icons.fire.image
+
+        configureShadow()
     }
 
     func configureShadow() {
