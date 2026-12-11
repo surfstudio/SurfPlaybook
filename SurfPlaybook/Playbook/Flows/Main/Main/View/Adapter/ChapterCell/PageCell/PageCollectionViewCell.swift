@@ -26,6 +26,12 @@ final class PageCollectionViewCell: UICollectionViewCell {
     // MARK: - Private Properties
 
     private var model: PageModel?
+    private let loadingIndicator: UIActivityIndicatorView = {
+        let indicator = UIActivityIndicatorView(style: .medium)
+        indicator.hidesWhenStopped = true
+        indicator.translatesAutoresizingMaskIntoConstraints = false
+        return indicator
+    }()
 
     // MARK: - UICollectionView
 
@@ -38,6 +44,7 @@ final class PageCollectionViewCell: UICollectionViewCell {
         super.prepareForReuse()
         NotificationCenter.default.removeObserver(self)
         model = nil
+        loadingIndicator.stopAnimating()
         snapshotImageView.image = nil
     }
 
@@ -79,10 +86,12 @@ final class PageCollectionViewCell: UICollectionViewCell {
 
         NotificationCenter.default.removeObserver(self)
 
-        if let snapshot = PlaybookSnapshotsCache.shared.get(page: model.playbookPage) {
-            setImage(snapshot)
+        if PlaybookSnapshotsCache.shared.contains(page: model.playbookPage) {
+            loadingIndicator.stopAnimating()
+            setImage(PlaybookSnapshotsCache.shared.get(page: model.playbookPage))
         } else {
             setImage(nil)
+            loadingIndicator.startAnimating()
             NotificationCenter.default.addObserver(
                 self,
                 selector: #selector(tryUpdateImage),
@@ -112,7 +121,16 @@ private extension PageCollectionViewCell {
         includePresetsImageView.contentMode = .scaleAspectFit
         includePresetsImageView.image = Resources.Assets.Icons.fire.image
 
+        configureLoadingIndicator()
         configureShadow()
+    }
+
+    func configureLoadingIndicator() {
+        snapshotImageView.addSubview(loadingIndicator)
+        NSLayoutConstraint.activate([
+            loadingIndicator.centerXAnchor.constraint(equalTo: snapshotImageView.centerXAnchor),
+            loadingIndicator.centerYAnchor.constraint(equalTo: snapshotImageView.centerYAnchor)
+        ])
     }
 
     func configureShadow() {
@@ -140,10 +158,14 @@ private extension PageCollectionViewCell {
 
     @objc
     func tryUpdateImage() {
-        guard let image = model?.playbookPage.snapshot else {
+        guard
+            let page = model?.playbookPage,
+            PlaybookSnapshotsCache.shared.contains(page: page)
+        else {
             return
         }
-        setImage(image)
+        loadingIndicator.stopAnimating()
+        setImage(PlaybookSnapshotsCache.shared.get(page: page))
         NotificationCenter.default.removeObserver(self)
     }
 

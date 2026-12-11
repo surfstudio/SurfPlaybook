@@ -80,6 +80,11 @@ final class PlaybookSnapshotsCache {
         return image
     }
 
+    func contains(page: PlaybookPage) -> Bool {
+        dispatchPrecondition(condition: .onQueue(.main))
+        return snapshots.keys.contains(page.snapshotKey)
+    }
+
 }
 
 // MARK: - Private Extensions
