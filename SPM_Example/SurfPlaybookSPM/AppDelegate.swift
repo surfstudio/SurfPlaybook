@@ -17,6 +17,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         Playbook.shared
             .add(chapter: TestChapter().build())
+            .add { DSLChapter.build() }
             .add(uiKitPage: TestUIKitPage())
 
         return true
