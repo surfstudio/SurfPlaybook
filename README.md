@@ -185,6 +185,35 @@ PlaybookPage(name: "Menu", presets: MenuPreset.self, swiftUI: { preset in
 - `.fillWidth(height:)` - ширина экрана страницы по safe area. В отличие от `width: UIScreen.main.bounds.width`,
   корректно работает в ландшафте и на iPad; при снятии превью (без superview) используется ширина экрана.
 
+### Декларативное описание flow-координаторов
+
+Пункты вкладки flow-координаторов можно описывать без отдельного типа на каждый пункт:
+
+```swift
+Playbook.shared.addFlows {
+    PlaybookFlow("Login") { top in
+        LoginFlowCoordinator().start(in: top)
+    }
+    PlaybookFlow.retaining("King Club") { top in
+        let coordinator = KingClubFlowCoordinator()
+        coordinator.start(in: top)
+        return coordinator           // удерживается до следующего запуска пункта
+    }
+    PlaybookFlowGroup("Toasts") {
+        for kind in ToastKind.allCases {
+            PlaybookFlow(kind.title, id: "toast-\(kind)") { _ in ToastsManager.shared.show(kind) }
+        }
+    }
+    LegacyDemoCoordinator()          // любая реализация PlaybookFlowCoordinator
+}
+```
+
+- в замыкание запуска передаётся верхний контроллер текущей иерархии плейбука;
+- `PlaybookFlow.retaining` удерживает возвращённый объект (например, координатор flow), чтобы он не освободился сразу после старта;
+- `id` по умолчанию равен названию; задайте его явно, если название вычисляемое или может меняться.
+  `id` должен быть уникален в рамках уровня меню (проверяется в DEBUG);
+- внутри блоков поддерживаются `if`/`else`, `switch`, `for ... in`, `if #available` и вставка массивов, группы могут быть вложены.
+
 ## Changelog
 
 Список всех изменений можно посмотреть в этом [файле](./CHANGELOG.md).

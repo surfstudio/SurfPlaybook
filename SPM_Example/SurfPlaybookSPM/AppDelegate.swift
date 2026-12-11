@@ -20,6 +20,8 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             .add { DSLChapter.build() }
             .add(uiKitPage: TestUIKitPage())
 
+        DSLFlows.register(in: Playbook.shared)
+
         return true
     }
 
