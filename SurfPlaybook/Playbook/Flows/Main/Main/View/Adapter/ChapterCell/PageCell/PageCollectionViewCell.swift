@@ -14,6 +14,12 @@ final class PageCollectionViewCell: UICollectionViewCell {
 
     private enum Constants {
         static let cornerRadius: CGFloat = 12
+
+        enum PresetsBadge {
+            static let height: CGFloat = 20
+            static let inset: CGFloat = 8
+            static let horizontalPadding: CGFloat = 6
+        }
     }
 
     // MARK: - IBOutlets
@@ -21,11 +27,9 @@ final class PageCollectionViewCell: UICollectionViewCell {
     @IBOutlet private weak var containerView: UIView!
     @IBOutlet private weak var titleLabel: UILabel!
     @IBOutlet private weak var snapshotImageView: UIImageView!
-    @IBOutlet private weak var includePresetsImageView: UIImageView!
 
-    // MARK: - Private Properties
+    // MARK: - Subviews
 
-    private var model: PageModel?
     private let loadingIndicator: UIActivityIndicatorView = {
         let indicator = UIActivityIndicatorView(style: .medium)
         indicator.hidesWhenStopped = true
@@ -33,7 +37,32 @@ final class PageCollectionViewCell: UICollectionViewCell {
         return indicator
     }()
 
-    // MARK: - UICollectionView
+    private let presetsBadgeView: UIView = {
+        let view = UIView()
+        view.backgroundColor = Colors.Main.active
+        view.clipsToBounds = true
+        view.layer.cornerRadius = Constants.PresetsBadge.height / 2
+        view.layer.cornerCurve = .continuous
+        view.isUserInteractionEnabled = false
+        view.isHidden = true
+        view.translatesAutoresizingMaskIntoConstraints = false
+        return view
+    }()
+
+    private let presetsCountLabel: UILabel = {
+        let label = UILabel()
+        label.font = .monospacedDigitSystemFont(ofSize: 11, weight: .semibold)
+        label.textColor = .white
+        label.textAlignment = .center
+        label.translatesAutoresizingMaskIntoConstraints = false
+        return label
+    }()
+
+    // MARK: - Private Properties
+
+    private var model: PageModel?
+
+    // MARK: - UICollectionViewCell
 
     override func awakeFromNib() {
         super.awakeFromNib()
@@ -46,6 +75,8 @@ final class PageCollectionViewCell: UICollectionViewCell {
         model = nil
         loadingIndicator.stopAnimating()
         snapshotImageView.image = nil
+        presetsBadgeView.isHidden = true
+        presetsCountLabel.text = nil
     }
 
     override func layoutSubviews() {
@@ -80,7 +111,10 @@ final class PageCollectionViewCell: UICollectionViewCell {
     func configure(with model: PageModel) {
         titleLabel.text = model.name
         titleLabel.apply(style: .textRegular14Black)
-        includePresetsImageView.isHidden = model.playbookPage.presets.count <= 1
+
+        let presetsCount = model.playbookPage.presets.count
+        presetsBadgeView.isHidden = presetsCount <= 1
+        presetsCountLabel.text = presetsCount > 1 ? "\(presetsCount)" : nil
 
         self.model = model
 
@@ -118,10 +152,8 @@ private extension PageCollectionViewCell {
         containerView.layer.cornerRadius = Constants.cornerRadius
         containerView.backgroundColor = Colors.Main.background
 
-        includePresetsImageView.contentMode = .scaleAspectFit
-        includePresetsImageView.image = Resources.Assets.Icons.fire.image
-
         configureLoadingIndicator()
+        configurePresetsBadge()
         configureShadow()
     }
 
@@ -130,6 +162,33 @@ private extension PageCollectionViewCell {
         NSLayoutConstraint.activate([
             loadingIndicator.centerXAnchor.constraint(equalTo: snapshotImageView.centerXAnchor),
             loadingIndicator.centerYAnchor.constraint(equalTo: snapshotImageView.centerYAnchor)
+        ])
+    }
+
+    func configurePresetsBadge() {
+        containerView.addSubview(presetsBadgeView)
+        presetsBadgeView.addSubview(presetsCountLabel)
+
+        NSLayoutConstraint.activate([
+            presetsBadgeView.topAnchor.constraint(
+                equalTo: containerView.topAnchor,
+                constant: Constants.PresetsBadge.inset
+            ),
+            presetsBadgeView.trailingAnchor.constraint(
+                equalTo: containerView.trailingAnchor,
+                constant: -Constants.PresetsBadge.inset
+            ),
+            presetsBadgeView.heightAnchor.constraint(equalToConstant: Constants.PresetsBadge.height),
+            presetsBadgeView.widthAnchor.constraint(greaterThanOrEqualToConstant: Constants.PresetsBadge.height),
+            presetsCountLabel.leadingAnchor.constraint(
+                equalTo: presetsBadgeView.leadingAnchor,
+                constant: Constants.PresetsBadge.horizontalPadding
+            ),
+            presetsCountLabel.trailingAnchor.constraint(
+                equalTo: presetsBadgeView.trailingAnchor,
+                constant: -Constants.PresetsBadge.horizontalPadding
+            ),
+            presetsCountLabel.centerYAnchor.constraint(equalTo: presetsBadgeView.centerYAnchor)
         ])
     }
 
