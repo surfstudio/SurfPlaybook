@@ -14,6 +14,7 @@ final class MainAdapter: NSObject {
 
     private weak var tableView: UITableView?
     private var models: [ChapterModel] = []
+    private var contentOffsets: [String: CGPoint] = [:]
 
     // MARK: - Properties
 
@@ -54,12 +55,16 @@ extension MainAdapter: UITableViewDataSource {
         else {
             return UITableViewCell()
         }
-        cell.configure(with: model)
+        let savedOffset = contentOffsets[model.name] ?? .zero
+        cell.configure(with: model, contentOffset: savedOffset)
         cell.onPageSelect = { [weak self] page in
             self?.onPageSelect?(page)
         }
         cell.onChapterSelect = { [weak self] in
             self?.onChapterSelect?(model)
+        }
+        cell.onScrollOffsetChange = { [weak self] offset in
+            self?.contentOffsets[model.name] = offset
         }
         return cell
     }

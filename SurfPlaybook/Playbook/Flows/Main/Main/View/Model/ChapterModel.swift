@@ -6,8 +6,6 @@
 //  Copyright © 2021 Surf. All rights reserved.
 //
 
-import UIKit
-
 struct ChapterModel {
     let name: String
     let pages: [PageModel]
@@ -26,7 +24,6 @@ struct ChapterModel {
 
 struct PageModel {
     let name: String
-    let image: UIImage?
     let playbookPage: PlaybookPage
 
     var fullDescription: [String?] {
@@ -43,7 +40,6 @@ struct PageModel {
 
     init(from page: PlaybookPage) {
         self.name = page.name
-        self.image = page.snapshot
         self.playbookPage = page
     }
 }

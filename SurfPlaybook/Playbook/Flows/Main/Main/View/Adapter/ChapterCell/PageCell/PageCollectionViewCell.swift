@@ -10,27 +10,82 @@ import UIKit
 
 final class PageCollectionViewCell: UICollectionViewCell {
 
+    // MARK: - Constants
+
+    private enum Constants {
+        static let cornerRadius: CGFloat = 12
+
+        enum PresetsBadge {
+            static let height: CGFloat = 20
+            static let inset: CGFloat = 8
+            static let horizontalPadding: CGFloat = 6
+        }
+    }
+
     // MARK: - IBOutlets
 
     @IBOutlet private weak var containerView: UIView!
     @IBOutlet private weak var titleLabel: UILabel!
     @IBOutlet private weak var snapshotImageView: UIImageView!
-    @IBOutlet private weak var includePresetsImageView: UIImageView!
+
+    // MARK: - Subviews
+
+    private let loadingIndicator: UIActivityIndicatorView = {
+        let indicator = UIActivityIndicatorView(style: .medium)
+        indicator.hidesWhenStopped = true
+        indicator.translatesAutoresizingMaskIntoConstraints = false
+        return indicator
+    }()
+
+    private let presetsBadgeView: UIView = {
+        let view = UIView()
+        view.backgroundColor = Colors.Main.active
+        view.clipsToBounds = true
+        view.layer.cornerRadius = Constants.PresetsBadge.height / 2
+        view.layer.cornerCurve = .continuous
+        view.isUserInteractionEnabled = false
+        view.isHidden = true
+        view.translatesAutoresizingMaskIntoConstraints = false
+        return view
+    }()
+
+    private let presetsCountLabel: UILabel = {
+        let label = UILabel()
+        label.font = .monospacedDigitSystemFont(ofSize: 11, weight: .semibold)
+        label.textColor = .white
+        label.textAlignment = .center
+        label.translatesAutoresizingMaskIntoConstraints = false
+        return label
+    }()
 
     // MARK: - Private Properties
 
     private var model: PageModel?
 
-    // MARK: - UICollectionView
+    // MARK: - UICollectionViewCell
 
     override func awakeFromNib() {
         super.awakeFromNib()
         configureAppearance()
     }
 
-    override func draw(_ rect: CGRect) {
-        super.draw(rect)
-        configureShadow()
+    override func prepareForReuse() {
+        super.prepareForReuse()
+        NotificationCenter.default.removeObserver(self)
+        model = nil
+        loadingIndicator.stopAnimating()
+        snapshotImageView.image = nil
+        presetsBadgeView.isHidden = true
+        presetsCountLabel.text = nil
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+
+        containerView.layer.shadowPath = UIBezierPath(
+            roundedRect: containerView.bounds,
+            cornerRadius: Constants.cornerRadius
+        ).cgPath
     }
 
     deinit {
@@ -56,18 +111,29 @@ final class PageCollectionViewCell: UICollectionViewCell {
     func configure(with model: PageModel) {
         titleLabel.text = model.name
         titleLabel.apply(style: .textRegular14Black)
-        includePresetsImageView.isHidden = model.playbookPage.presets.count <= 1
+
+        let presetsCount = model.playbookPage.presets.count
+        presetsBadgeView.isHidden = presetsCount <= 1
+        presetsCountLabel.text = presetsCount > 1 ? "\(presetsCount)" : nil
 
         self.model = model
 
         NotificationCenter.default.removeObserver(self)
-        NotificationCenter.default.addObserver(
-            self,
-            selector: #selector(tryUpdateImage),
-            name: PlaybookSnapshotsCache.didUpdateNotification,
-            object: nil
-        )
-        tryUpdateImage()
+
+        if PlaybookSnapshotsCache.shared.contains(page: model.playbookPage) {
+            loadingIndicator.stopAnimating()
+            setImage(PlaybookSnapshotsCache.shared.get(page: model.playbookPage))
+        } else {
+            setImage(nil)
+            loadingIndicator.startAnimating()
+            NotificationCenter.default.addObserver(
+                self,
+                selector: #selector(tryUpdateImage),
+                name: PlaybookSnapshotsCache.didUpdateNotification,
+                object: nil
+            )
+            PlaybookSnapshotsCache.shared.add(page: model.playbookPage)
+        }
     }
 
 }
@@ -83,11 +149,47 @@ private extension PageCollectionViewCell {
         backgroundColor = .clear
 
         snapshotImageView.contentMode = .scaleAspectFit
-        containerView.layer.cornerRadius = 12
+        containerView.layer.cornerRadius = Constants.cornerRadius
         containerView.backgroundColor = Colors.Main.background
 
-        includePresetsImageView.contentMode = .scaleAspectFit
-        includePresetsImageView.image = Resources.Assets.Icons.fire.image
+        configureLoadingIndicator()
+        configurePresetsBadge()
+        configureShadow()
+    }
+
+    func configureLoadingIndicator() {
+        snapshotImageView.addSubview(loadingIndicator)
+        NSLayoutConstraint.activate([
+            loadingIndicator.centerXAnchor.constraint(equalTo: snapshotImageView.centerXAnchor),
+            loadingIndicator.centerYAnchor.constraint(equalTo: snapshotImageView.centerYAnchor)
+        ])
+    }
+
+    func configurePresetsBadge() {
+        containerView.addSubview(presetsBadgeView)
+        presetsBadgeView.addSubview(presetsCountLabel)
+
+        NSLayoutConstraint.activate([
+            presetsBadgeView.topAnchor.constraint(
+                equalTo: containerView.topAnchor,
+                constant: Constants.PresetsBadge.inset
+            ),
+            presetsBadgeView.trailingAnchor.constraint(
+                equalTo: containerView.trailingAnchor,
+                constant: -Constants.PresetsBadge.inset
+            ),
+            presetsBadgeView.heightAnchor.constraint(equalToConstant: Constants.PresetsBadge.height),
+            presetsBadgeView.widthAnchor.constraint(greaterThanOrEqualToConstant: Constants.PresetsBadge.height),
+            presetsCountLabel.leadingAnchor.constraint(
+                equalTo: presetsBadgeView.leadingAnchor,
+                constant: Constants.PresetsBadge.horizontalPadding
+            ),
+            presetsCountLabel.trailingAnchor.constraint(
+                equalTo: presetsBadgeView.trailingAnchor,
+                constant: -Constants.PresetsBadge.horizontalPadding
+            ),
+            presetsCountLabel.centerYAnchor.constraint(equalTo: presetsBadgeView.centerYAnchor)
+        ])
     }
 
     func configureShadow() {
@@ -115,7 +217,15 @@ private extension PageCollectionViewCell {
 
     @objc
     func tryUpdateImage() {
-        setImage(model?.playbookPage.snapshot)
+        guard
+            let page = model?.playbookPage,
+            PlaybookSnapshotsCache.shared.contains(page: page)
+        else {
+            return
+        }
+        loadingIndicator.stopAnimating()
+        setImage(PlaybookSnapshotsCache.shared.get(page: page))
+        NotificationCenter.default.removeObserver(self)
     }
 
 }

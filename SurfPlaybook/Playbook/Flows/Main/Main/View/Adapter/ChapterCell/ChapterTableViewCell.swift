@@ -28,10 +28,12 @@ final class ChapterTableViewCell: UITableViewCell {
 
     var onPageSelect: Closure<PageModel>?
     var onChapterSelect: EmptyClosure?
+    var onScrollOffsetChange: Closure<CGPoint>?
 
     // MARK: - Private Properties
 
     private var pages: [PageModel] = []
+    private var isRestoringContentOffset = false
 
     // MARK: - UITableViewCell
 
@@ -40,13 +42,32 @@ final class ChapterTableViewCell: UITableViewCell {
         configureAppearance()
     }
 
+    override func prepareForReuse() {
+        super.prepareForReuse()
+        onPageSelect = nil
+        onChapterSelect = nil
+        onScrollOffsetChange = nil
+    }
+
     // MARK: - Methods
 
-    func configure(with model: ChapterModel) {
+    func configure(with model: ChapterModel, contentOffset: CGPoint = .zero) {
         titleLabel.text = model.name
         titleLabel.apply(style: .displayHeavy24Black)
         pages = model.pages
+
+        // Флаг, чтобы программная установка offset не триггерила scrollViewDidScroll(_:)
+        isRestoringContentOffset = true
+        defer {
+            isRestoringContentOffset = false
+        }
+
         collectionView.reloadData()
+        collectionView.layoutIfNeeded()
+
+        let maxOffsetX = max(0, collectionView.contentSize.width - collectionView.bounds.width)
+        let clampedX = min(max(0, contentOffset.x), maxOffsetX)
+        collectionView.setContentOffset(CGPoint(x: clampedX, y: 0), animated: false)
     }
 
 }
@@ -124,6 +145,13 @@ extension ChapterTableViewCell: UICollectionViewDelegate {
     func collectionView(_ collectionView: UICollectionView,
                         didSelectItemAt indexPath: IndexPath) {
         onPageSelect?(pages[indexPath.row])
+    }
+
+    func scrollViewDidScroll(_ scrollView: UIScrollView) {
+        guard !isRestoringContentOffset else {
+            return
+        }
+        onScrollOffsetChange?(scrollView.contentOffset)
     }
 
 }

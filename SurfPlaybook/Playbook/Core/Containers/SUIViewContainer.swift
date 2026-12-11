@@ -95,7 +95,10 @@ extension SUIViewContainer: PlaybookContainer {
     }
 
     public func makeSnapshot() -> UIImage? {
-        ImageRenderer(content: viewFactory().padding(12)).uiImage
+        let renderer = ImageRenderer(content: viewFactory().padding(12))
+        let displayScale = UIApplication.firstKeyWindow?.screen.scale ?? UITraitCollection.current.displayScale
+        renderer.scale = displayScale > 0 ? displayScale : 1.0
+        return renderer.uiImage
     }
 
 }
