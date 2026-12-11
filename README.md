@@ -103,12 +103,12 @@ Playbook.shared.add {
     PlaybookChapter("Controls") {
         PlaybookPage("PinView", description: "Горизонтальные пины") {
             for count in [4, 6, 8] {
-                PlaybookPreset("\(count) pins") { PinView(count: count) }       // SwiftUI
+                PlaybookPreset("\(count) pins", swiftUI: { PinView(count: count) })   // SwiftUI
             }
-            PlaybookPreset("UIKit", view: { LegacyPinView() })                  // UIView
-            PlaybookPreset("Cell", tableCell: PinCell.self) { cell, _ in        // UITableViewCell
+            PlaybookPreset("UIKit", sizing: .fillWidth(), view: { LegacyPinView() })  // UIView
+            PlaybookPreset("Cell", tableCell: PinCell.self, configure: { cell, _ in   // UITableViewCell
                 cell.configure(count: 4)
-            }
+            })
         }
         existingPage // PlaybookPage, созданная старым API
     }
@@ -119,7 +119,10 @@ Playbook.shared.add {
 - компонент создаётся лениво, только при показе страницы или снятии превью;
 - превью строится по первому пресету, при единственном пресете кнопка выбора пресетов не показывается;
 - названия пресетов внутри страницы и страниц внутри главы должны быть уникальны (проверяется в DEBUG);
-- кроме `view:` и SwiftUI-замыкания доступны `tableCell:`, `collectionCell:` и `container:` для произвольного `PlaybookContainer`.
+- варианты пресета: `swiftUI:`, `view:`, `tableCell:`, `collectionCell:` и `container:` для произвольного `PlaybookContainer`;
+- метку замыкания лучше писать явно: так все пресеты в блоке выглядят единообразно, а компилятору проще выбрать перегрузку
+  (для SwiftUI trailing closure `PlaybookPreset("A") { PinView() }` тоже работает);
+- `sizing`, `insets` и размеры задаются у каждого пресета отдельно.
 
 Если пресеты описаны `CaseIterable`-перечислением, можно обойтись без билдера:
 
@@ -136,8 +139,51 @@ PlaybookPage(name: "PinView", presets: PinPreset.self, swiftUI: { preset in
 })
 ```
 
+Аналогично есть варианты `view:` (`UIView`, оборачивается в `ViewContainer`) и `container:` (произвольный `PlaybookContainer`).
+Параметры `sizing`/`insets` (для `view:`) и `width`/`height` (для `swiftUI:`) здесь общие для всех пресетов страницы.
+Если пресетам нужны разные размеры - используйте DSL или `container:`.
+
+#### SwiftUI-замыкание и `@ViewBuilder`
+
+Замыкание `swiftUI:` - это `@ViewBuilder`, поэтому `switch` по пресету не нужно оборачивать в `Group {}`.
+Но есть два ограничения SwiftUI:
+
+- модификаторы нельзя навесить на `switch` напрямую - вынесите его в `@ViewBuilder`-функцию:
+
+```swift
+PlaybookPage(name: "OrderItem", presets: OrderItemPreset.self, swiftUI: { preset in
+    makeView(for: preset)
+        .padding()
+        .fixedSize(horizontal: false, vertical: true)
+})
+
+@ViewBuilder
+static func makeView(for preset: OrderItemPreset) -> some View {
+    switch preset { ... }
+}
+```
+
+- императивные вызовы, возвращающие `Void` (например, настройка модели), внутри `@ViewBuilder` недопустимы.
+  Добавьте явный `return` - тогда замыкание становится обычным и builder к нему не применяется:
+
+```swift
+PlaybookPage(name: "Menu", presets: MenuPreset.self, swiftUI: { preset in
+    let model = MenuModel()
+    model.configure(for: preset)
+    return MenuView(model: model)
+})
+```
+
+#### Контейнеры
+
 `SUIViewContainer` больше не требует `parent`: hosting-контроллер встраивается в родительский контроллер автоматически.
-`ViewContainer` поддерживает `sizing` (`.intrinsic`, `.fixed(width:height:)`, `.fillWidth(height:)`), `insets` и `backgroundColor`.
+
+`ViewContainer` поддерживает `sizing`, `insets` и `backgroundColor`:
+
+- `.intrinsic` - размер по контенту;
+- `.fixed(width:height:)` - фиксированный размер (`nil` по оси - по контенту);
+- `.fillWidth(height:)` - ширина экрана страницы по safe area. В отличие от `width: UIScreen.main.bounds.width`,
+  корректно работает в ландшафте и на iPad; при снятии превью (без superview) используется ширина экрана.
 
 ## Changelog
 
