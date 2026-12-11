@@ -1,0 +1,88 @@
+//
+//  PlaybookPreset.swift
+//  SurfPlaybook
+//
+//  Created by Nikita Korobeinikov on 11.12.2026.
+//
+
+import UIKit
+import SwiftUI
+
+/// Вариант отображения UI-компонента на странице плейбука.
+///
+/// Используется внутри `PlaybookPage(_:description:presets:)`.
+/// Хранит только название и ленивую фабрику контейнера: компонент создаётся
+/// лишь при показе страницы или снятии превью.
+///
+/// Варианты инициализации различаются меткой и сигнатурой замыкания:
+/// - `PlaybookPreset("Title") { SomeSwiftUIView() }` - `SwiftUI.View`, без параметров;
+/// - `PlaybookPreset("Title", view: { UILabel() })` - `UIView`, без параметров;
+/// - `PlaybookPreset("Title", tableCell: Cell.self) { cell, _ in ... }` - `UITableViewCell`;
+/// - `PlaybookPreset("Title", collectionCell: Cell.self, ...) { cell, _ in ... }` - `UICollectionViewCell`;
+/// - `PlaybookPreset("Title", container: { controller in ... })` - произвольный `PlaybookContainer`.
+public struct PlaybookPreset: StringRepresentable {
+
+    // MARK: - Properties
+
+    public let title: String
+    let provider: PlaybookContainerProvider
+
+    // MARK: - Initialization
+
+    /// Пресет с произвольным `PlaybookContainer`
+    public init(_ title: String, container: @escaping PlaybookContainerProvider) {
+        self.title = title
+        self.provider = container
+    }
+
+    /// Пресет для `SwiftUI.View`. Контент оборачивается в `SUIViewContainer`.
+    public init<Content: SwiftUI.View>(_ title: String,
+                                       width: CGFloat? = nil,
+                                       height: CGFloat? = nil,
+                                       @ViewBuilder swiftUI content: @escaping () -> Content) {
+        self.init(title, container: { _ in
+            SUIViewContainer(width: width, height: height, content)
+        })
+    }
+
+    /// Пресет для `UIView`. Вьюшка оборачивается в `ViewContainer`.
+    public init<View: UIView>(_ title: String,
+                              sizing: PlaybookSizing = .intrinsic,
+                              insets: UIEdgeInsets = .zero,
+                              view: @escaping () -> View) {
+        self.init(title, container: { _ in
+            ViewContainer(view(), sizing: sizing, insets: insets)
+        })
+    }
+
+    /// Пресет для `UITableViewCell`. Ячейка оборачивается в `TableViewCellContainer`.
+    public init<Cell: PlaybookTableCell>(_ title: String,
+                                         tableCell: Cell.Type,
+                                         width: CGFloat = UIScreen.main.bounds.width,
+                                         registerType: CellRegisterType = .nib,
+                                         heightResolver: TableViewCellContainer<Cell>.HeightResolver? = nil,
+                                         configure: @escaping TableViewCellContainer<Cell>.CellConfigurator) {
+        self.init(title, container: { _ in
+            TableViewCellContainer<Cell>(width: width,
+                                         registerType: registerType,
+                                         configureCell: configure,
+                                         heightResolver: heightResolver)
+        })
+    }
+
+    /// Пресет для `UICollectionViewCell`. Ячейка оборачивается в `CollectionViewCellContainer`.
+    public init<Cell: PlaybookCollectionCell>(_ title: String,
+                                              collectionCell: Cell.Type,
+                                              itemSize: NSCollectionLayoutSize,
+                                              containerHeight: CGFloat,
+                                              registerType: CellRegisterType = .nib,
+                                              configure: @escaping CollectionViewCellContainer<Cell>.CellConfigurator) {
+        self.init(title, container: { _ in
+            CollectionViewCellContainer<Cell>(itemSize: itemSize,
+                                              containerHeight: containerHeight,
+                                              registerType: registerType,
+                                              configureCell: configure)
+        })
+    }
+
+}
