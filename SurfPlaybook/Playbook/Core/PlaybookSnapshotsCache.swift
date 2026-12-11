@@ -12,6 +12,8 @@ import Foundation
 ///
 /// Работает только на главном потоке: чтение, запись и отправка
 /// `didUpdateNotification` выполняются на main.
+/// Генерация снапшотов откладывается в `RunLoop.Mode.default`, чтобы не нагружать
+/// главный поток во время активного скролла.
 final class PlaybookSnapshotsCache {
 
     // MARK: - Shared
@@ -44,23 +46,28 @@ final class PlaybookSnapshotsCache {
         }
         inProgressKeys.insert(key)
 
-        page.previewConfig(nil).makeSnapshot { [weak self] snapshot in
-            // `makeSnapshot(with:)` публичный, completion может прийти с любого потока
-            let save: () -> Void = {
-                guard let self else {
-                    return
-                }
-                self.inProgressKeys.remove(key)
-                self.snapshots.updateValue(snapshot, forKey: key)
-                NotificationCenter.default.post(
-                    name: Self.didUpdateNotification,
-                    object: nil
-                )
+        RunLoop.main.perform(inModes: [.default]) { [weak self] in
+            guard self != nil else {
+                return
             }
-            if Thread.isMainThread {
-                save()
-            } else {
-                DispatchQueue.main.async(execute: save)
+            page.previewConfig(nil).makeSnapshot { [weak self] snapshot in
+                // `makeSnapshot(with:)` публичный, completion может прийти с любого потока
+                let save: () -> Void = {
+                    guard let self else {
+                        return
+                    }
+                    self.inProgressKeys.remove(key)
+                    self.snapshots.updateValue(snapshot, forKey: key)
+                    NotificationCenter.default.post(
+                        name: Self.didUpdateNotification,
+                        object: nil
+                    )
+                }
+                if Thread.isMainThread {
+                    save()
+                } else {
+                    DispatchQueue.main.async(execute: save)
+                }
             }
         }
     }
