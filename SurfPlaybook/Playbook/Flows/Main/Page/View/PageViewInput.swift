@@ -7,7 +7,7 @@
 //
 
 protocol PageViewInput: AnyObject {
-    func setupInitialState(with page: PlaybookPage)
+    func setupInitialState(with page: PlaybookPage, preset: StringRepresentable?)
     func showPreset(_ preset: StringRepresentable, for page: PlaybookPage)
     func updateBackgroundAppearance(isColored: Bool)
 }

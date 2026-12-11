@@ -10,7 +10,7 @@ final class MainPresenter: MainModuleOutput {
 
     // MARK: - MainModuleOutput
 
-    var onPageShow: Closure<PlaybookPage>?
+    var onPageShow: ((_ page: PlaybookPage, _ preset: StringRepresentable?) -> Void)?
     var onChapterShow: Closure<ChapterModel>?
 
     // MARK: - Properties
@@ -43,8 +43,8 @@ extension MainPresenter: MainViewOutput {
         view?.setupInitialState(with: chaptersModels)
     }
 
-    func showPage(_ model: PageModel) {
-        onPageShow?(model.playbookPage)
+    func showPage(_ model: PageModel, preset: StringRepresentable?) {
+        onPageShow?(model.playbookPage, preset)
     }
 
     func showChapter(_ model: ChapterModel) {

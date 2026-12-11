@@ -109,10 +109,10 @@ private extension MainViewController {
 
     func configureAdapter() {
         adapter = MainAdapter(tableView: tableView)
-        adapter?.onPageSelect = { [weak self] page in
+        adapter?.onPageSelect = { [weak self] page, preset in
             self?.closeKeyboard()
             self?.closeSearch()
-            self?.output?.showPage(page)
+            self?.output?.showPage(page, preset: preset)
         }
         adapter?.onChapterSelect = { [weak self] chapter in
             self?.closeKeyboard()

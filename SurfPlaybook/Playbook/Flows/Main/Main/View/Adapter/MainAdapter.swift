@@ -18,7 +18,7 @@ final class MainAdapter: NSObject {
 
     // MARK: - Properties
 
-    var onPageSelect: Closure<PageModel>?
+    var onPageSelect: ((_ page: PageModel, _ preset: StringRepresentable?) -> Void)?
     var onChapterSelect: Closure<ChapterModel>?
 
     // MARK: - Initialization
@@ -57,8 +57,8 @@ extension MainAdapter: UITableViewDataSource {
         }
         let savedOffset = contentOffsets[model.name] ?? .zero
         cell.configure(with: model, contentOffset: savedOffset)
-        cell.onPageSelect = { [weak self] page in
-            self?.onPageSelect?(page)
+        cell.onPageSelect = { [weak self] page, preset in
+            self?.onPageSelect?(page, preset)
         }
         cell.onChapterSelect = { [weak self] in
             self?.onChapterSelect?(model)

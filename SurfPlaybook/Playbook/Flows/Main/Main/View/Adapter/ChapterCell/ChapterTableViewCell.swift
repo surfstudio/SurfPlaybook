@@ -26,7 +26,7 @@ final class ChapterTableViewCell: UITableViewCell {
 
     // MARK: - Properties
 
-    var onPageSelect: Closure<PageModel>?
+    var onPageSelect: ((_ page: PageModel, _ preset: StringRepresentable?) -> Void)?
     var onChapterSelect: EmptyClosure?
     var onScrollOffsetChange: Closure<CGPoint>?
 
@@ -144,7 +144,7 @@ extension ChapterTableViewCell: UICollectionViewDelegate {
 
     func collectionView(_ collectionView: UICollectionView,
                         didSelectItemAt indexPath: IndexPath) {
-        onPageSelect?(pages[indexPath.row])
+        onPageSelect?(pages[indexPath.row], nil)
     }
 
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
@@ -152,6 +152,26 @@ extension ChapterTableViewCell: UICollectionViewDelegate {
             return
         }
         onScrollOffsetChange?(scrollView.contentOffset)
+    }
+
+    func collectionView(_ collectionView: UICollectionView,
+                        contextMenuConfigurationForItemsAt indexPaths: [IndexPath],
+                        point: CGPoint) -> UIContextMenuConfiguration? {
+        guard let indexPath = indexPaths.first, let page = pages[safe: indexPath.row] else {
+            return nil
+        }
+        return PageCollectionViewCell.makePresetsContextMenu(for: page) { [weak self] page, preset in
+            self?.onPageSelect?(page, preset)
+        }
+    }
+
+    func collectionView(_ collectionView: UICollectionView,
+                        contextMenuConfiguration configuration: UIContextMenuConfiguration,
+                        highlightPreviewForItemAt indexPath: IndexPath) -> UITargetedPreview? {
+        guard let cell = collectionView.cellForItem(at: indexPath) as? PageCollectionViewCell else {
+            return nil
+        }
+        return cell.contextMenuTargetedPreview
     }
 
 }
