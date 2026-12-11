@@ -36,8 +36,8 @@ final class PageViewController: UIViewController {
 
 extension PageViewController: PageViewInput {
 
-    func setupInitialState(with page: PlaybookPage) {
-        configureAppearance(with: page)
+    func setupInitialState(with page: PlaybookPage, preset: StringRepresentable?) {
+        configureAppearance(with: page, preset: preset)
     }
 
     func showPreset(_ preset: StringRepresentable, for page: PlaybookPage) {
@@ -57,9 +57,12 @@ extension PageViewController: PageViewInput {
 
 private extension PageViewController {
 
-    func configureAppearance(with page: PlaybookPage) {
+    func configureAppearance(with page: PlaybookPage, preset: StringRepresentable?) {
         configureNavigationBar(with: page)
-        configureContent(contentView: page.preferredConfig(self).loadView())
+        let config = preset.flatMap { selected in
+            page.presets.first(where: { $0.preset.title == selected.title })?.config
+        } ?? page.preferredConfig
+        configureContent(contentView: config(self).loadView())
         configureGesture()
     }
 

@@ -60,8 +60,8 @@ private extension ChapterViewController {
 
     func configureAdapter() {
         adapter = ChapterAdapter(collectionView: collectionView)
-        adapter?.onPageSelect = { [weak self] page in
-            self?.output?.showPage(page)
+        adapter?.onPageSelect = { [weak self] page, preset in
+            self?.output?.showPage(page, preset: preset)
         }
     }
 

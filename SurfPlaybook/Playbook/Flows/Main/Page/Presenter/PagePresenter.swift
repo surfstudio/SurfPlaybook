@@ -28,9 +28,11 @@ final class PagePresenter: PageModuleOutput {
     // MARK: - Initialization
 
     init(page: PlaybookPage,
+         initialPreset: StringRepresentable? = nil,
          storage: PlaybookStorageInterface,
          notificationService: PlaybookNotificationServiceInterface) {
         self.page = page
+        self.selectedPreset = initialPreset
         self.storage = storage
         self.notificationService = notificationService
     }
@@ -59,7 +61,7 @@ extension PagePresenter: OptionSelectorHandler {
 extension PagePresenter: PageViewOutput {
 
     func viewLoaded() {
-        view?.setupInitialState(with: page)
+        view?.setupInitialState(with: page, preset: selectedPreset)
         view?.updateBackgroundAppearance(isColored: storage.isColoredBackground)
         notificationService.subscribe(self, on: .coloredBackgroundIsChanged, selector: #selector(updatePage))
     }
