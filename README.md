@@ -94,6 +94,97 @@ func application(_ application: UIApplication,
 
 При необходимости - перед шагом `[2]` можно изменить цветовую палитру playbook-а и вшитые в него тексты на подходящие именно вам (для этого предусмотрены `ColorsConfig` и `StringsConfig`).
 
+### Декларативное описание страниц
+
+Главы, страницы и пресеты можно описывать декларативно, через `PlaybookBuilder`:
+
+```swift
+Playbook.shared.add {
+    PlaybookChapter("Controls") {
+        PlaybookPage("PinView", description: "Горизонтальные пины") {
+            for count in [4, 6, 8] {
+                PlaybookPreset("\(count) pins", swiftUI: { PinView(count: count) })   // SwiftUI
+            }
+            PlaybookPreset("UIKit", sizing: .fillWidth(), view: { LegacyPinView() })  // UIView
+            PlaybookPreset("Cell", tableCell: PinCell.self, configure: { cell, _ in   // UITableViewCell
+                cell.configure(count: 4)
+            })
+        }
+        existingPage // PlaybookPage, созданная старым API
+    }
+}
+```
+
+- внутри блоков поддерживаются `if`/`else`, `switch`, `for ... in`, `if #available` и вставка массивов;
+- компонент создаётся лениво, только при показе страницы или снятии превью;
+- превью строится по первому пресету, при единственном пресете кнопка выбора пресетов не показывается;
+- названия пресетов внутри страницы и страниц внутри главы должны быть уникальны (проверяется в DEBUG);
+- варианты пресета: `swiftUI:`, `view:`, `tableCell:`, `collectionCell:` и `container:` для произвольного `PlaybookContainer`;
+- метку замыкания лучше писать явно: так все пресеты в блоке выглядят единообразно, а компилятору проще выбрать перегрузку
+  (для SwiftUI trailing closure `PlaybookPreset("A") { PinView() }` тоже работает);
+- `sizing`, `insets` и размеры задаются у каждого пресета отдельно.
+
+Если пресеты описаны `CaseIterable`-перечислением, можно обойтись без билдера:
+
+```swift
+enum PinPreset: String, CaseIterable, StringRepresentable { // title = rawValue
+    case four = "4 pins", six = "6 pins"
+}
+
+PlaybookPage(name: "PinView", presets: PinPreset.self, swiftUI: { preset in
+    switch preset {
+    case .four: PinView(count: 4)
+    case .six: PinView(count: 6)
+    }
+})
+```
+
+Аналогично есть варианты `view:` (`UIView`, оборачивается в `ViewContainer`) и `container:` (произвольный `PlaybookContainer`).
+Параметры `sizing`/`insets` (для `view:`) и `width`/`height` (для `swiftUI:`) здесь общие для всех пресетов страницы.
+Если пресетам нужны разные размеры - используйте DSL или `container:`.
+
+#### SwiftUI-замыкание и `@ViewBuilder`
+
+Замыкание `swiftUI:` - это `@ViewBuilder`, поэтому `switch` по пресету не нужно оборачивать в `Group {}`.
+Но есть два ограничения SwiftUI:
+
+- модификаторы нельзя навесить на `switch` напрямую - вынесите его в `@ViewBuilder`-функцию:
+
+```swift
+PlaybookPage(name: "OrderItem", presets: OrderItemPreset.self, swiftUI: { preset in
+    makeView(for: preset)
+        .padding()
+        .fixedSize(horizontal: false, vertical: true)
+})
+
+@ViewBuilder
+static func makeView(for preset: OrderItemPreset) -> some View {
+    switch preset { ... }
+}
+```
+
+- императивные вызовы, возвращающие `Void` (например, настройка модели), внутри `@ViewBuilder` недопустимы.
+  Добавьте явный `return` - тогда замыкание становится обычным и builder к нему не применяется:
+
+```swift
+PlaybookPage(name: "Menu", presets: MenuPreset.self, swiftUI: { preset in
+    let model = MenuModel()
+    model.configure(for: preset)
+    return MenuView(model: model)
+})
+```
+
+#### Контейнеры
+
+`SUIViewContainer` больше не требует `parent`: hosting-контроллер встраивается в родительский контроллер автоматически.
+
+`ViewContainer` поддерживает `sizing`, `insets` и `backgroundColor`:
+
+- `.intrinsic` - размер по контенту;
+- `.fixed(width:height:)` - фиксированный размер (`nil` по оси - по контенту);
+- `.fillWidth(height:)` - ширина экрана страницы по safe area. В отличие от `width: UIScreen.main.bounds.width`,
+  корректно работает в ландшафте и на iPad; при снятии превью (без superview) используется ширина экрана.
+
 ## Changelog
 
 Список всех изменений можно посмотреть в этом [файле](./CHANGELOG.md).

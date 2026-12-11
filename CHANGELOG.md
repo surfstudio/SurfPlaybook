@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- **добавлен** декларативный DSL на `resultBuilder`: `PlaybookBuilder`, `PlaybookPreset`, `PlaybookPage(_:description:presets:)`, `PlaybookChapter(_:pages:)`, `Playbook.add(chapters:)`; поддерживаются `if`/`else`, `switch`, `for`, `#available`, старые страницы можно использовать внутри DSL
+- **добавлены** инициализаторы `PlaybookPage(name:description:presets:...)` для пресетов из `CaseIterable`-перечислений (варианты `swiftUI:`, `view:`, `container:`), `title` по умолчанию = `rawValue` для `String`-перечислений
+- **добавлены** опции `ViewContainer`: `sizing` (`PlaybookSizing`: `.intrinsic`, `.fixed`, `.fillWidth`), `insets`, `backgroundColor`; `init(_:width:height:)` сохранен
+- **изменено** `SUIViewContainer` больше не требует `parent`: `UIHostingController` встраивается в ближайший контроллер при попадании в окно и отсоединяется при уходе из него; `init(parent:...)` сохранен, `parent` стал необязательным
+- **исправлено** накопление дочерних `UIHostingController` у экрана страницы при переключении пресетов
+- **удалено** внутреннее расширение `UIViewController.hostSwiftUIView(view:)`
+
 ## 2.0.0-alpha
 
 - **добавлена** кнопка смены темы (светлая / темная) в навбаре страниц компонентов `PlaybookPage` и `PlaybookUIKitPage`: переключает `overrideUserInterfaceStyle` у окон сцены на лету
