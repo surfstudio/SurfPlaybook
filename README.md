@@ -94,6 +94,51 @@ func application(_ application: UIApplication,
 
 При необходимости - перед шагом `[2]` можно изменить цветовую палитру playbook-а и вшитые в него тексты на подходящие именно вам (для этого предусмотрены `ColorsConfig` и `StringsConfig`).
 
+### Декларативное описание страниц
+
+Главы, страницы и пресеты можно описывать декларативно, через `PlaybookBuilder`:
+
+```swift
+Playbook.shared.add {
+    PlaybookChapter("Controls") {
+        PlaybookPage("PinView", description: "Горизонтальные пины") {
+            for count in [4, 6, 8] {
+                PlaybookPreset("\(count) pins") { PinView(count: count) }       // SwiftUI
+            }
+            PlaybookPreset("UIKit", view: { LegacyPinView() })                  // UIView
+            PlaybookPreset("Cell", tableCell: PinCell.self) { cell, _ in        // UITableViewCell
+                cell.configure(count: 4)
+            }
+        }
+        existingPage // PlaybookPage, созданная старым API
+    }
+}
+```
+
+- внутри блоков поддерживаются `if`/`else`, `switch`, `for ... in`, `if #available` и вставка массивов;
+- компонент создаётся лениво, только при показе страницы или снятии превью;
+- превью строится по первому пресету, при единственном пресете кнопка выбора пресетов не показывается;
+- названия пресетов внутри страницы и страниц внутри главы должны быть уникальны (проверяется в DEBUG);
+- кроме `view:` и SwiftUI-замыкания доступны `tableCell:`, `collectionCell:` и `container:` для произвольного `PlaybookContainer`.
+
+Если пресеты описаны `CaseIterable`-перечислением, можно обойтись без билдера:
+
+```swift
+enum PinPreset: String, CaseIterable, StringRepresentable { // title = rawValue
+    case four = "4 pins", six = "6 pins"
+}
+
+PlaybookPage(name: "PinView", presets: PinPreset.self, swiftUI: { preset in
+    switch preset {
+    case .four: PinView(count: 4)
+    case .six: PinView(count: 6)
+    }
+})
+```
+
+`SUIViewContainer` больше не требует `parent`: hosting-контроллер встраивается в родительский контроллер автоматически.
+`ViewContainer` поддерживает `sizing` (`.intrinsic`, `.fixed(width:height:)`, `.fillWidth(height:)`), `insets` и `backgroundColor`.
+
 ## Changelog
 
 Список всех изменений можно посмотреть в этом [файле](./CHANGELOG.md).
