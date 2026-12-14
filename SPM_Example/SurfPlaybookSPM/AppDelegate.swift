@@ -22,6 +22,10 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
 
         DSLFlows.register(in: Playbook.shared)
 
+        // Экраны приложения, запушенные из flow, со своей кнопкой «назад»: навбар и таб-бар плейбука скрываем
+        Playbook.shared.hidesNavigationBarForExternalScreens = true
+        Playbook.shared.hidesTabBarForExternalScreens = true
+
         return true
     }
 

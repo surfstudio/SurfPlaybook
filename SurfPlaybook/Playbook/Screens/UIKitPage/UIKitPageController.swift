@@ -8,7 +8,7 @@
 import UIKit
 
 /// Экран `PlaybookUIKitPage`: таблица, которую заполняет `viewModel` страницы
-final class UIKitPageController: UIViewController {
+final class UIKitPageController: UIViewController, PlaybookOwnScreen {
 
     // MARK: - Private Properties
 

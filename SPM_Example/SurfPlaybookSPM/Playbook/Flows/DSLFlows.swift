@@ -20,12 +20,11 @@ enum DSLFlows {
                 top.present(alert, animated: true)
             }
 
-            // Push в навигационный стек плейбука от верхнего контроллера
+            // Push в навигационный стек плейбука от верхнего контроллера.
+            // Экран со своей кнопкой «назад»: навбар и таб-бар плейбука над ним скрыты
+            // (`hidesNavigationBarForExternalScreens`, `hidesTabBarForExternalScreens` в AppDelegate)
             PlaybookFlow("Push") { top in
-                let controller = UIViewController()
-                controller.title = "Pushed"
-                controller.view.backgroundColor = .systemTeal
-                top.navigationController?.pushViewController(controller, animated: true)
+                top.navigationController?.pushViewController(ExternalScreenController(), animated: true)
             }
 
             // Запуск с удержанием координатора до следующего старта, clear() или dismiss()
@@ -103,6 +102,25 @@ private final class DemoFlowCoordinator {
         ])
         top.present(controller, animated: true)
         return self
+    }
+
+}
+
+/// Имитация экрана приложения со своей кнопкой «назад» и без системного навбара
+private final class ExternalScreenController: UIViewController {
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = .systemTeal
+        let back = UIButton(configuration: .plain(), primaryAction: UIAction(title: "‹ Назад") { [weak self] _ in
+            self?.navigationController?.popViewController(animated: true)
+        })
+        back.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(back)
+        NSLayoutConstraint.activate([
+            back.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 8),
+            back.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 8)
+        ])
     }
 
 }

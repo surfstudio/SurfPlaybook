@@ -11,6 +11,12 @@ import SwiftUI
 /// Хостинг главного экрана: кнопка поиска в навбаре, на время поиска навбар скрывается
 final class MainController: PlaybookHostingController<MainScreen> {
 
+    // MARK: - PlaybookOwnScreen
+
+    override var managesNavigationBarVisibility: Bool {
+        true
+    }
+
     // MARK: - Private Properties
 
     private let model: MainScreenModel
