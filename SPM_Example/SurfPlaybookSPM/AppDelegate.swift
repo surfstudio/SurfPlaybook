@@ -44,10 +44,62 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             return
         }
         window = UIWindow(windowScene: windowScene)
-        window?.rootViewController = UIViewController()
+        // Плейбук встроен в приложение: открывается поверх него в отдельном окне.
+        // Для полноэкранного режима вместо этого вызовите `Playbook.shared.start(from: window)`.
+        window?.rootViewController = HostViewController()
         window?.makeKeyAndVisible()
+    }
 
-        Playbook.shared.start(from: window)
+}
+
+// MARK: - Host
+
+/// Имитация экрана приложения, из которого открывается плейбук
+private final class HostViewController: UIViewController {
+
+    private var closeCount = 0
+    private let statusLabel = UILabel()
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = .systemBackground
+
+        statusLabel.text = "Playbook closed: 0"
+        statusLabel.accessibilityIdentifier = "host.status"
+        let openButton = UIButton(configuration: .filled(), primaryAction: UIAction(title: "Open Playbook") { [weak self] _ in
+            self?.openPlaybook()
+        })
+        openButton.accessibilityIdentifier = "host.open"
+
+        let stack = UIStackView(arrangedSubviews: [statusLabel, openButton])
+        stack.axis = .vertical
+        stack.spacing = 16
+        stack.alignment = .center
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(stack)
+        NSLayoutConstraint.activate([
+            stack.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            stack.centerYAnchor.constraint(equalTo: view.centerYAnchor)
+        ])
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        // при первом запуске сразу открываем плейбук
+        if closeCount == 0 {
+            openPlaybook()
+        }
+    }
+
+    private func openPlaybook() {
+        Playbook.shared.show(in: view.window?.windowScene) { [weak self] in
+            guard let self else {
+                return
+            }
+            self.closeCount += 1
+            self.statusLabel.text = "Playbook closed: \(self.closeCount)"
+            print("[Host] Playbook onClose")
+        }
     }
 
 }
