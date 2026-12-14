@@ -49,19 +49,10 @@ private extension MainCoordinator {
     }
 
     func showPlaybookPage(_ page: PlaybookPage, initialPreset: StringRepresentable? = nil) {
-        let (view, output, input) = PageModuleConfigurator().configure(with: page, initialPreset: initialPreset)
-        output.onPresetsOpen = { [weak self, weak input] config in
-            self?.showOptionSelector(config: config, handler: input)
+        let index = initialPreset.flatMap { preset in
+            page.presets.firstIndex { $0.preset.title == preset.title }
         }
-        navigator.push(view)
-    }
-
-    func showOptionSelector(config: OptionSelectorConfig, handler: OptionSelectorHandler?) {
-        let (view, output) = OptionSelectorModuleConfigurator().configure(with: config, handler: handler)
-        output.onClose = { [weak self] in
-            self?.navigator.dismissTop()
-        }
-        navigator.present(view)
+        navigator.push(PageController(page: page, initialPresetIndex: index))
     }
 
 }
