@@ -11,7 +11,7 @@ import UIKit
 public typealias PlaybookContainerProvider = (UIViewController?) -> PlaybookContainer
 
 /// Вспомогательный контейнер, который позволяет
-///  - настроить вьюшку для показа на деталке страницы `PageViewController`
+///  - настроить вьюшку для показа на экране страницы `PageController`
 ///  - подготовить снимок для отображения в карточках на главном `MainViewController`
 ///  - подготовить снимок для отображения в карточках на экране главы `ChapterViewController`
 public protocol PlaybookContainer where Self: UIView {
