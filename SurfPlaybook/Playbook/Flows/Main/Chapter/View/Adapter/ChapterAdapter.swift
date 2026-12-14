@@ -10,38 +10,52 @@ import UIKit
 
 final class ChapterAdapter: NSObject {
 
-    // MARK: - Constants
-
-    private enum Constants {
-        static let cellHeight: CGFloat = 209
-        static let sectionInset: UIEdgeInsets = .init(top: 20, left: 8, bottom: 20, right: 8)
-        static let lineSpacing: CGFloat = 8
-    }
-
     // MARK: - Properties
 
-    var onPageSelect: Closure<PageModel>?
+    var onPageSelect: ((_ page: PageModel, _ preset: StringRepresentable?) -> Void)?
+    var onScrollOffsetChange: Closure<CGPoint>?
 
     // MARK: - Private Properties
 
     private weak var collectionView: UICollectionView?
     private var pages: [PageModel] = []
+    private var isRestoringContentOffset = false
 
     // MARK: - Initialization
 
-    init(collectionView: UICollectionView) {
+    init(collectionView: UICollectionView, layout: UICollectionViewLayout) {
         super.init()
 
         self.collectionView = collectionView
-        configureCollectionView()
-        configureCollectionViewLayout()
+        configureCollectionView(with: layout)
     }
 
     // MARK: - Methods
 
-    func update(with pages: [PageModel]) {
+    func update(with pages: [PageModel], contentOffset: CGPoint? = nil) {
         self.pages = pages
-        collectionView?.reloadData()
+
+        guard let contentOffset, let collectionView else {
+            collectionView?.reloadData()
+            return
+        }
+
+        // Флаг, чтобы программная установка offset не триггерила scrollViewDidScroll(_:)
+        isRestoringContentOffset = true
+        defer {
+            isRestoringContentOffset = false
+        }
+
+        collectionView.reloadData()
+        collectionView.layoutIfNeeded()
+
+        let maxOffsetX = max(0, collectionView.contentSize.width - collectionView.bounds.width)
+        let maxOffsetY = max(0, collectionView.contentSize.height - collectionView.bounds.height)
+        let clampedOffset = CGPoint(
+            x: min(max(0, contentOffset.x), maxOffsetX),
+            y: min(max(0, contentOffset.y), maxOffsetY)
+        )
+        collectionView.setContentOffset(clampedOffset, animated: false)
     }
 
 }
@@ -50,21 +64,10 @@ final class ChapterAdapter: NSObject {
 
 private extension ChapterAdapter {
 
-    func configureCollectionView() {
+    func configureCollectionView(with layout: UICollectionViewLayout) {
         collectionView?.delegate = self
         collectionView?.dataSource = self
         collectionView?.registerNib(PageCollectionViewCell.self)
-        collectionView?.clipsToBounds = false
-        collectionView?.alwaysBounceVertical = true
-    }
-
-    func configureCollectionViewLayout() {
-        let layout = UICollectionViewFlowLayout()
-        layout.scrollDirection = .vertical
-        layout.itemSize = .init(width: appropriateCellWidth(), height: Constants.cellHeight)
-        layout.sectionInset = Constants.sectionInset
-        layout.minimumLineSpacing = Constants.lineSpacing
-        layout.minimumInteritemSpacing = appropriateInterItemSpace()
         collectionView?.setCollectionViewLayout(layout, animated: false)
     }
 
@@ -97,27 +100,47 @@ extension ChapterAdapter: UICollectionViewDelegate {
 
     func collectionView(_ collectionView: UICollectionView,
                         didSelectItemAt indexPath: IndexPath) {
-        onPageSelect?(pages[indexPath.row])
+        onPageSelect?(pages[indexPath.row], nil)
     }
 
-}
-
-// MARK: - Private Methods
-
-private extension ChapterAdapter {
-
-    func appropriateCellWidth() -> CGFloat {
-        let fixedSpaces = [
-            appropriateInterItemSpace(),
-            Constants.sectionInset.left,
-            Constants.sectionInset.right
-        ].reduce(0, +)
-        let availableWidth = UIScreen.main.bounds.width - fixedSpaces
-        return availableWidth / 2
+    func scrollViewDidScroll(_ scrollView: UIScrollView) {
+        guard !isRestoringContentOffset else {
+            return
+        }
+        onScrollOffsetChange?(scrollView.contentOffset)
     }
 
-    func appropriateInterItemSpace() -> CGFloat {
-        return UIScreen.main.bounds.width.truncatingRemainder(dividingBy: 2)
+    func collectionView(_ collectionView: UICollectionView,
+                        contextMenuConfigurationForItemsAt indexPaths: [IndexPath],
+                        point: CGPoint) -> UIContextMenuConfiguration? {
+        guard
+            let indexPath = indexPaths.first,
+            let page = pages[safe: indexPath.row],
+            page.playbookPage.presets.count > 1
+        else {
+            return nil
+        }
+        return UIContextMenuConfiguration(
+            identifier: nil,
+            previewProvider: nil,
+            actionProvider: { [weak self] _ in
+                let actions = page.playbookPage.presets.map { item in
+                    UIAction(title: item.preset.title) { _ in
+                        self?.onPageSelect?(page, item.preset)
+                    }
+                }
+                return UIMenu(title: page.name, children: actions)
+            }
+        )
+    }
+
+    func collectionView(_ collectionView: UICollectionView,
+                        contextMenuConfiguration configuration: UIContextMenuConfiguration,
+                        highlightPreviewForItemAt indexPath: IndexPath) -> UITargetedPreview? {
+        guard let cell = collectionView.cellForItem(at: indexPath) as? PageCollectionViewCell else {
+            return nil
+        }
+        return cell.contextMenuTargetedPreview
     }
 
 }

@@ -34,8 +34,8 @@ private extension MainCoordinator {
 
     func showPlaybook() {
         let (view, output) = MainModuleConfigurator().configure()
-        output.onPageShow = { [weak self] page in
-            self?.showPlaybookPage(page)
+        output.onPageShow = { [weak self] page, preset in
+            self?.showPlaybookPage(page, initialPreset: preset)
         }
         output.onChapterShow = { [weak self] chapter in
             self?.showPlaybookChapter(chapter)
@@ -45,14 +45,14 @@ private extension MainCoordinator {
 
     func showPlaybookChapter(_ chapter: ChapterModel) {
         let (view, output) = ChapterModuleConfigurator().configure(chapter: chapter)
-        output.onPageShow = { [weak self] page in
-            self?.showPlaybookPage(page)
+        output.onPageShow = { [weak self] page, preset in
+            self?.showPlaybookPage(page, initialPreset: preset)
         }
         router.push(view)
     }
 
-    func showPlaybookPage(_ page: PlaybookPage) {
-        let (view, output, input) = PageModuleConfigurator().configure(with: page)
+    func showPlaybookPage(_ page: PlaybookPage, initialPreset: StringRepresentable? = nil) {
+        let (view, output, input) = PageModuleConfigurator().configure(with: page, initialPreset: initialPreset)
         output.onPresetsOpen = { [weak self, weak input] config in
             self?.showOptionSelector(config: config, handler: input)
         }

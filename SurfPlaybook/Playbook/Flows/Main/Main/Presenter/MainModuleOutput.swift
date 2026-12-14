@@ -7,6 +7,6 @@
 //
 
 protocol MainModuleOutput: AnyObject {
-    var onPageShow: Closure<PlaybookPage>? { get set }
+    var onPageShow: ((_ page: PlaybookPage, _ preset: StringRepresentable?) -> Void)? { get set }
     var onChapterShow: Closure<ChapterModel>? { get set }
 }

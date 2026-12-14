@@ -16,9 +16,13 @@ typealias PageModuleComponents = (
 
 final class PageModuleConfigurator {
 
-    func configure(with page: PlaybookPage) -> PageModuleComponents {
+    func configure(
+        with page: PlaybookPage,
+        initialPreset: StringRepresentable? = nil
+    ) -> PageModuleComponents {
         let view = UIViewController.instantiate(ofType: PageViewController.self)
         let presenter = PagePresenter(page: page,
+                                      initialPreset: initialPreset,
                                       storage: PlaybookUserDefaultsService(),
                                       notificationService: PlaybookNotificationService())
 

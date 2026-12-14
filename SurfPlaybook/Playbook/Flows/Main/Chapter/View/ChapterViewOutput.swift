@@ -8,5 +8,5 @@
 
 protocol ChapterViewOutput {
     func viewLoaded()
-    func showPage(_ model: PageModel)
+    func showPage(_ model: PageModel, preset: StringRepresentable?)
 }

@@ -26,12 +26,13 @@ final class ChapterTableViewCell: UITableViewCell {
 
     // MARK: - Properties
 
-    var onPageSelect: Closure<PageModel>?
+    var onPageSelect: ((_ page: PageModel, _ preset: StringRepresentable?) -> Void)?
     var onChapterSelect: EmptyClosure?
+    var onScrollOffsetChange: Closure<CGPoint>?
 
     // MARK: - Private Properties
 
-    private var pages: [PageModel] = []
+    private var adapter: ChapterAdapter?
 
     // MARK: - UITableViewCell
 
@@ -40,13 +41,19 @@ final class ChapterTableViewCell: UITableViewCell {
         configureAppearance()
     }
 
+    override func prepareForReuse() {
+        super.prepareForReuse()
+        onPageSelect = nil
+        onChapterSelect = nil
+        onScrollOffsetChange = nil
+    }
+
     // MARK: - Methods
 
-    func configure(with model: ChapterModel) {
+    func configure(with model: ChapterModel, contentOffset: CGPoint = .zero) {
         titleLabel.text = model.name
         titleLabel.apply(style: .displayHeavy24Black)
-        pages = model.pages
-        collectionView.reloadData()
+        adapter?.update(with: model.pages, contentOffset: contentOffset)
     }
 
 }
@@ -60,7 +67,7 @@ private extension ChapterTableViewCell {
         contentView.backgroundColor = Colors.Main.background
         ocnfigureButton()
         configureCollectionView()
-        configureCollectionViewLayout()
+        configureAdapter()
     }
 
     func ocnfigureButton() {
@@ -77,53 +84,28 @@ private extension ChapterTableViewCell {
         collectionView.backgroundColor = Colors.Main.background
         collectionView.decelerationRate = .fast
         collectionView.showsHorizontalScrollIndicator = false
-        collectionView.delegate = self
-        collectionView.dataSource = self
-        collectionView.registerNib(PageCollectionViewCell.self)
         collectionView.clipsToBounds = false
         collectionView.alwaysBounceHorizontal = true
     }
 
-    func configureCollectionViewLayout() {
+    func configureAdapter() {
+        adapter = ChapterAdapter(collectionView: collectionView, layout: makeCollectionViewLayout())
+        adapter?.onPageSelect = { [weak self] page, preset in
+            self?.onPageSelect?(page, preset)
+        }
+        adapter?.onScrollOffsetChange = { [weak self] offset in
+            self?.onScrollOffsetChange?(offset)
+        }
+    }
+
+    func makeCollectionViewLayout() -> UICollectionViewLayout {
         let layout = UICollectionViewFlowLayout()
         layout.scrollDirection = .horizontal
         layout.itemSize = Constants.itemSize
         layout.sectionInset = Constants.sectionInset
         layout.minimumLineSpacing = Constants.interItemSpace
         layout.minimumInteritemSpacing = 0
-        collectionView?.setCollectionViewLayout(layout, animated: false)
-    }
-
-}
-
-// MARK: - UICollectionViewDataSource
-
-extension ChapterTableViewCell: UICollectionViewDataSource {
-
-    func collectionView(_ collectionView: UICollectionView,
-                        numberOfItemsInSection section: Int) -> Int {
-        return pages.count
-    }
-
-    func collectionView(_ collectionView: UICollectionView,
-                        cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
-        guard let cell = collectionView.dequeueReusableCell(PageCollectionViewCell.self, indexPath: indexPath) else {
-            return UICollectionViewCell()
-        }
-        let page = pages[indexPath.row]
-        cell.configure(with: page)
-        return cell
-    }
-
-}
-
-// MARK: - UICollectionViewDelegate
-
-extension ChapterTableViewCell: UICollectionViewDelegate {
-
-    func collectionView(_ collectionView: UICollectionView,
-                        didSelectItemAt indexPath: IndexPath) {
-        onPageSelect?(pages[indexPath.row])
+        return layout
     }
 
 }
