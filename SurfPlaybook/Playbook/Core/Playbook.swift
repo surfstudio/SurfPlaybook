@@ -41,6 +41,11 @@ public final class Playbook {
 
     /// Корневой контроллер показанного плейбука
     private var rootController: PlaybookRootController?
+    /// Собственное окно плейбука, если он показан через `show(in:onClose:)`
+    private var window: UIWindow?
+    /// Окно приложения, которое было key до показа плейбука
+    private weak var previousKeyWindow: UIWindow?
+    private var onClose: (() -> Void)?
 
     // MARK: - Public Methods
 
@@ -48,6 +53,8 @@ public final class Playbook {
     ///
     /// При старте приложения требуется вызвать этот метод, передав ему соответствующее window,
     /// на котором будет показан playbook, предварительно заполнив его необходимыми компонентами.
+    /// Плейбук становится корневым контроллером окна и не закрывается.
+    /// Чтобы показать плейбук поверх приложения с возможностью закрыть его, используйте `show(in:onClose:)`.
     /// - Parameter window: окно, корневым контроллером которого станет плейбук.
     ///   Если `nil`, используется текущее key-окно.
     public func start(from window: UIWindow?) {
@@ -55,9 +62,85 @@ public final class Playbook {
             assertionFailure("Playbook.start(from:): не найдено окно для показа")
             return
         }
-        let rootController = makeRootController()
+        let rootController = makeRootController(isClosable: false)
         self.rootController = rootController
         window.rootViewController = rootController
+    }
+
+    /// Показывает плейбук в отдельном окне поверх приложения.
+    ///
+    /// На корневом экране каждой вкладки появляется кнопка закрытия, которая вызывает `dismiss(animated:)`.
+    /// Повторный вызов, пока плейбук показан, ничего не делает.
+    /// ```
+    /// Playbook.shared.show(onClose: { print("playbook closed") })
+    /// ```
+    /// - Parameters:
+    ///   - scene: сцена, в которой создаётся окно. По умолчанию — сцена текущего key-окна.
+    ///   - animated: показать с анимацией
+    ///   - onClose: вызывается после закрытия плейбука
+    public func show(in scene: UIWindowScene? = nil,
+                     animated: Bool = true,
+                     onClose: (() -> Void)? = nil) {
+        guard window == nil else {
+            return
+        }
+        guard let scene = scene ?? UIApplication.firstKeyWindow?.windowScene ?? UIApplication.activeWindowScene else {
+            assertionFailure("Playbook.show(in:onClose:): не найдена сцена для показа")
+            return
+        }
+
+        let rootController = makeRootController(isClosable: true)
+        let window = UIWindow(windowScene: scene)
+        window.windowLevel = .normal + 1
+        window.rootViewController = rootController
+
+        self.rootController = rootController
+        self.window = window
+        self.onClose = onClose
+        previousKeyWindow = scene.windows.first { $0.isKeyWindow }
+
+        window.makeKeyAndVisible()
+        guard animated else {
+            return
+        }
+        window.transform = CGAffineTransform(translationX: 0, y: window.bounds.height)
+        UIView.animate(withDuration: AnimationTime.default, delay: 0, options: .curveEaseOut) {
+            window.transform = .identity
+        }
+    }
+
+    /// Закрывает плейбук, показанный через `show(in:onClose:)`.
+    ///
+    /// Объекты, удерживаемые `PlaybookFlow.retaining`, освобождаются (с вызовом `onRelease`),
+    /// после чего вызывается `onClose`.
+    /// - Parameter animated: закрыть с анимацией
+    public func dismiss(animated: Bool = true) {
+        guard let window else {
+            return
+        }
+        releaseRetainedFlows()
+
+        let finish = { [weak self] in
+            window.isHidden = true
+            self?.rootController = nil
+            self?.window = nil
+            self?.previousKeyWindow?.makeKey()
+            let onClose = self?.onClose
+            self?.onClose = nil
+            onClose?()
+        }
+        // модальные экраны flow закрываем вместе с окном, иначе они останутся висеть в иерархии
+        rootController?.presentedViewController?.dismiss(animated: false)
+
+        guard animated else {
+            finish()
+            return
+        }
+        UIView.animate(withDuration: AnimationTime.default, delay: 0, options: .curveEaseIn, animations: {
+            window.transform = CGAffineTransform(translationX: 0, y: window.bounds.height)
+        }, completion: { _ in
+            finish()
+        })
     }
 
     /// Метод для добавления соответствующих глав с reuse-компонентами в playbook
@@ -94,9 +177,12 @@ public final class Playbook {
     }
 
     /// Очищает все страницы и координаторы
+    ///
+    /// Объекты, удерживаемые `PlaybookFlow.retaining`, освобождаются с вызовом `onRelease`.
     /// - Note: Применимо, если вы встраиваете Playbook прямо в приложение.
     ///  Например, в Debug экран.
     public func clear() {
+        releaseRetainedFlows()
         chapters.removeAll()
         uiKitPages.removeAll()
         flowCoordinators.removeAll()
@@ -108,10 +194,27 @@ public final class Playbook {
 
 private extension Playbook {
 
-    func makeRootController() -> PlaybookRootController {
-        let controller = PlaybookRootController(assembly: PlaybookAssembly(navigator: navigator))
+    func makeRootController(isClosable: Bool) -> PlaybookRootController {
+        let controller = PlaybookRootController(
+            assembly: PlaybookAssembly(navigator: navigator),
+            onClose: isClosable ? { [weak self] in self?.dismiss() } : nil
+        )
         navigator.rootController = controller
         return controller
+    }
+
+    /// Освобождает объекты всех `PlaybookFlow.retaining`, включая вложенные в группы
+    func releaseRetainedFlows() {
+        func release(_ coordinators: [PlaybookFlowCoordinator]) {
+            for coordinator in coordinators {
+                if let flow = coordinator as? PlaybookFlow {
+                    flow.releaseRetained()
+                } else if case .node(let nested) = coordinator.type {
+                    release(nested)
+                }
+            }
+        }
+        release(flowCoordinators)
     }
 
 }

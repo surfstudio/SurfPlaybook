@@ -21,11 +21,14 @@ final class PlaybookRootController: UITabBarController {
     // MARK: - Private Properties
 
     private let assembly: PlaybookAssembly
+    /// Если задано, на корневых экранах вкладок показывается кнопка закрытия
+    private let onClose: (() -> Void)?
 
     // MARK: - Initialization
 
-    init(assembly: PlaybookAssembly) {
+    init(assembly: PlaybookAssembly, onClose: (() -> Void)?) {
         self.assembly = assembly
+        self.onClose = onClose
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -98,7 +101,14 @@ private extension PlaybookRootController {
         else {
             return
         }
-        navigationController.setViewControllers([assembly.makeRoot(for: tab)], animated: false)
+        let root = assembly.makeRoot(for: tab)
+        if let onClose {
+            root.navigationItem.leftBarButtonItem = UIBarButtonItem(
+                systemItem: .close,
+                primaryAction: UIAction { _ in onClose() }
+            )
+        }
+        navigationController.setViewControllers([root], animated: false)
     }
 
     func makeNavigationController(for tab: PlaybookTab) -> UINavigationController {

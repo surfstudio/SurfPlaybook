@@ -20,12 +20,14 @@ enum DSLFlows {
                 top.present(alert, animated: true)
             }
 
-            // Запуск с удержанием координатора до следующего старта
-            PlaybookFlow.retaining("Retained coordinator") { top in
+            // Запуск с удержанием координатора до следующего старта, clear() или dismiss()
+            PlaybookFlow.retaining("Retained coordinator", start: { top in
                 let coordinator = DemoFlowCoordinator()
                 coordinator.start(in: top)
                 return coordinator
-            }
+            }, onRelease: { coordinator in
+                coordinator.finish()
+            })
 
             // Группа с циклом и вложенной группой
             PlaybookFlowGroup("Colors") {
@@ -35,7 +37,8 @@ enum DSLFlows {
                     }
                 }
                 PlaybookFlowGroup("Nested") {
-                    PlaybookFlow("Gray") { top in
+                    // удержание без onRelease, однострочное замыкание
+                    PlaybookFlow.retaining("Gray") { top in
                         DemoFlowCoordinator(color: .systemGray).start(in: top)
                     }
                 }
@@ -66,6 +69,15 @@ private final class DemoFlowCoordinator {
 
     init(color: UIColor = .systemBlue) {
         self.color = color
+    }
+
+    deinit {
+        print("[DSLFlows] DemoFlowCoordinator deinit")
+    }
+
+    /// Вызывается из `onRelease`: здесь приложение снимает DI-скоупы, подписки и т.п.
+    func finish() {
+        print("[DSLFlows] DemoFlowCoordinator finish (onRelease)")
     }
 
     @discardableResult
