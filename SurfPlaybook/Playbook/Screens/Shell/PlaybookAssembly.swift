@@ -13,8 +13,6 @@ final class PlaybookAssembly {
     // MARK: - Private Properties
 
     private let navigator: PlaybookNavigator
-    /// Координаторы вкладок живут, пока жив корневой контроллер плейбука
-    private var tabCoordinators: [PlaybookTab: AnyObject] = [:]
 
     // MARK: - Initialization
 
@@ -29,13 +27,9 @@ final class PlaybookAssembly {
         case .main:
             return makeMain()
         case .uiKit:
-            let coordinator = UIKitCoordinator(navigator: navigator)
-            tabCoordinators[tab] = coordinator
-            return coordinator.makeRoot()
+            return makeUIKitPages()
         case .flows:
-            let coordinator = FlowsCoordinator(navigator: navigator)
-            tabCoordinators[tab] = coordinator
-            return coordinator.makeRoot()
+            return makeFlows(title: StringsConfig.flowsTabTitle, coordinators: Playbook.shared.flowCoordinators)
         case .settings:
             return PlaybookHostingController(title: StringsConfig.settingsTabTitle,
                                              rootView: SettingsScreen(settings: .shared))
@@ -69,6 +63,45 @@ private extension PlaybookAssembly {
 
     func showPage(_ page: PlaybookPage, presetIndex: Int?) {
         navigator.push(PageController(page: page, initialPresetIndex: presetIndex))
+    }
+
+}
+
+// MARK: - UIKit
+
+private extension PlaybookAssembly {
+
+    func makeUIKitPages() -> UIViewController {
+        let items = Playbook.shared.uiKitPages.map { page in
+            MenuItem(id: page.id, title: page.name) { [weak self] in
+                self?.navigator.push(UIKitPageController(page: page))
+            }
+        }
+        return PlaybookHostingController(title: StringsConfig.uiKitTabTitle, rootView: MenuListScreen(items: items))
+    }
+
+}
+
+// MARK: - Flows
+
+private extension PlaybookAssembly {
+
+    func makeFlows(title: String, coordinators: [PlaybookFlowCoordinator]) -> UIViewController {
+        let items = coordinators.map { coordinator in
+            MenuItem(id: coordinator.id, title: coordinator.name) { [weak self] in
+                self?.select(coordinator)
+            }
+        }
+        return PlaybookHostingController(title: title, rootView: MenuListScreen(items: items))
+    }
+
+    func select(_ coordinator: PlaybookFlowCoordinator) {
+        switch coordinator.type {
+        case .coordinator(let startBlock):
+            startBlock()
+        case .node(let coordinators):
+            navigator.push(makeFlows(title: coordinator.name, coordinators: coordinators))
+        }
     }
 
 }

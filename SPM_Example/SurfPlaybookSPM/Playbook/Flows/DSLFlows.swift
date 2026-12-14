@@ -20,6 +20,14 @@ enum DSLFlows {
                 top.present(alert, animated: true)
             }
 
+            // Push в навигационный стек плейбука от верхнего контроллера
+            PlaybookFlow("Push") { top in
+                let controller = UIViewController()
+                controller.title = "Pushed"
+                controller.view.backgroundColor = .systemTeal
+                top.navigationController?.pushViewController(controller, animated: true)
+            }
+
             // Запуск с удержанием координатора до следующего старта, clear() или dismiss()
             PlaybookFlow.retaining("Retained coordinator", start: { top in
                 let coordinator = DemoFlowCoordinator()
