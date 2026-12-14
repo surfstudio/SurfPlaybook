@@ -11,7 +11,7 @@ import SwiftUI
 ///
 /// Навбар остаётся UIKit-овым (`navigationItem`), чтобы `push`/`present` от верхнего контроллера,
 /// которые делают flow-координаторы приложений, работали как с обычным `UINavigationController`.
-final class PlaybookHostingController<Content: View>: UIHostingController<Content> {
+class PlaybookHostingController<Content: View>: UIHostingController<Content> {
 
     init(title: String?, rootView: Content) {
         super.init(rootView: rootView)
