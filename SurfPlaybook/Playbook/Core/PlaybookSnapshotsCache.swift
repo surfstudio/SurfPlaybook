@@ -6,21 +6,20 @@
 //
 
 import UIKit
-import Foundation
+import Combine
 
 /// Кэш снапшотов страниц.
 ///
 /// Работает только на главном потоке: чтение, запись и отправка
-/// `didUpdateNotification` выполняются на main.
+/// `objectWillChange` выполняются на main.
 /// Генерация снапшотов откладывается в `RunLoop.Mode.default`, чтобы не нагружать
 /// главный поток во время активного скролла.
-final class PlaybookSnapshotsCache {
+final class PlaybookSnapshotsCache: ObservableObject {
 
     // MARK: - Shared
 
     static let shared = PlaybookSnapshotsCache()
 
-    static let didUpdateNotification = Notification.Name("playbook-snapshots-updated")
 
     // MARK: - Private Properties
 
@@ -57,11 +56,8 @@ final class PlaybookSnapshotsCache {
                         return
                     }
                     self.inProgressKeys.remove(key)
+                    self.objectWillChange.send()
                     self.snapshots.updateValue(snapshot, forKey: key)
-                    NotificationCenter.default.post(
-                        name: Self.didUpdateNotification,
-                        object: nil
-                    )
                 }
                 if Thread.isMainThread {
                     save()

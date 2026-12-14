@@ -1,5 +1,5 @@
 //
-//  CommonButton.swift
+//  StringRepresentable.swift
 //  SurfPlaybook
 //
 //  Created by Александр Чаусов on 15.04.2021.
