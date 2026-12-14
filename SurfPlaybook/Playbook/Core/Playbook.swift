@@ -28,6 +28,17 @@ public final class Playbook {
     /// Вся работа с плейбуком должна вестись через данный singltone
     public static var shared = Playbook()
 
+    /// Скрывать навбар плейбука над экранами приложения, которые flow-координаторы пушат в стек плейбука.
+    ///
+    /// Включите, если у экранов приложения своя кнопка «назад» и навбар плейбука над ними лишний.
+    /// Над собственными экранами плейбука навбар возвращается при переходе назад, свайп «назад» работает.
+    /// По умолчанию `false`.
+    public var hidesNavigationBarForExternalScreens = false
+
+    /// Скрывать таб-бар плейбука над экранами приложения, которые flow-координаторы пушат в стек плейбука
+    /// (через `hidesBottomBarWhenPushed`). По умолчанию `false`.
+    public var hidesTabBarForExternalScreens = false
+
     // MARK: - Properties
 
     private(set) var chapters: [PlaybookChapter] = []

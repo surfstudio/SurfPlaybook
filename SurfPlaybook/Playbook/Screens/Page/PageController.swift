@@ -14,7 +14,7 @@ import UIKit
 /// Остаётся UIKit-контроллером: контейнеры (`ViewContainer`, `SUIViewContainer`, ячейки)
 /// встраиваются в его `view`, а `SUIViewContainer` находит его как родителя по responder chain.
 /// Выбор пресета — SwiftUI-шит `PresetPickerView`.
-final class PageController: UIViewController {
+final class PageController: UIViewController, PlaybookOwnScreen {
 
     // MARK: - Constants
 
