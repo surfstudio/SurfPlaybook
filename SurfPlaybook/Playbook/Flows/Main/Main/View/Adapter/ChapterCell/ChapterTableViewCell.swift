@@ -32,8 +32,7 @@ final class ChapterTableViewCell: UITableViewCell {
 
     // MARK: - Private Properties
 
-    private var pages: [PageModel] = []
-    private var isRestoringContentOffset = false
+    private var adapter: ChapterAdapter?
 
     // MARK: - UITableViewCell
 
@@ -54,20 +53,7 @@ final class ChapterTableViewCell: UITableViewCell {
     func configure(with model: ChapterModel, contentOffset: CGPoint = .zero) {
         titleLabel.text = model.name
         titleLabel.apply(style: .displayHeavy24Black)
-        pages = model.pages
-
-        // Флаг, чтобы программная установка offset не триггерила scrollViewDidScroll(_:)
-        isRestoringContentOffset = true
-        defer {
-            isRestoringContentOffset = false
-        }
-
-        collectionView.reloadData()
-        collectionView.layoutIfNeeded()
-
-        let maxOffsetX = max(0, collectionView.contentSize.width - collectionView.bounds.width)
-        let clampedX = min(max(0, contentOffset.x), maxOffsetX)
-        collectionView.setContentOffset(CGPoint(x: clampedX, y: 0), animated: false)
+        adapter?.update(with: model.pages, contentOffset: contentOffset)
     }
 
 }
@@ -81,7 +67,7 @@ private extension ChapterTableViewCell {
         contentView.backgroundColor = Colors.Main.background
         ocnfigureButton()
         configureCollectionView()
-        configureCollectionViewLayout()
+        configureAdapter()
     }
 
     func ocnfigureButton() {
@@ -98,80 +84,28 @@ private extension ChapterTableViewCell {
         collectionView.backgroundColor = Colors.Main.background
         collectionView.decelerationRate = .fast
         collectionView.showsHorizontalScrollIndicator = false
-        collectionView.delegate = self
-        collectionView.dataSource = self
-        collectionView.registerNib(PageCollectionViewCell.self)
         collectionView.clipsToBounds = false
         collectionView.alwaysBounceHorizontal = true
     }
 
-    func configureCollectionViewLayout() {
+    func configureAdapter() {
+        adapter = ChapterAdapter(collectionView: collectionView, layout: makeCollectionViewLayout())
+        adapter?.onPageSelect = { [weak self] page, preset in
+            self?.onPageSelect?(page, preset)
+        }
+        adapter?.onScrollOffsetChange = { [weak self] offset in
+            self?.onScrollOffsetChange?(offset)
+        }
+    }
+
+    func makeCollectionViewLayout() -> UICollectionViewLayout {
         let layout = UICollectionViewFlowLayout()
         layout.scrollDirection = .horizontal
         layout.itemSize = Constants.itemSize
         layout.sectionInset = Constants.sectionInset
         layout.minimumLineSpacing = Constants.interItemSpace
         layout.minimumInteritemSpacing = 0
-        collectionView?.setCollectionViewLayout(layout, animated: false)
-    }
-
-}
-
-// MARK: - UICollectionViewDataSource
-
-extension ChapterTableViewCell: UICollectionViewDataSource {
-
-    func collectionView(_ collectionView: UICollectionView,
-                        numberOfItemsInSection section: Int) -> Int {
-        return pages.count
-    }
-
-    func collectionView(_ collectionView: UICollectionView,
-                        cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
-        guard let cell = collectionView.dequeueReusableCell(PageCollectionViewCell.self, indexPath: indexPath) else {
-            return UICollectionViewCell()
-        }
-        let page = pages[indexPath.row]
-        cell.configure(with: page)
-        return cell
-    }
-
-}
-
-// MARK: - UICollectionViewDelegate
-
-extension ChapterTableViewCell: UICollectionViewDelegate {
-
-    func collectionView(_ collectionView: UICollectionView,
-                        didSelectItemAt indexPath: IndexPath) {
-        onPageSelect?(pages[indexPath.row], nil)
-    }
-
-    func scrollViewDidScroll(_ scrollView: UIScrollView) {
-        guard !isRestoringContentOffset else {
-            return
-        }
-        onScrollOffsetChange?(scrollView.contentOffset)
-    }
-
-    func collectionView(_ collectionView: UICollectionView,
-                        contextMenuConfigurationForItemsAt indexPaths: [IndexPath],
-                        point: CGPoint) -> UIContextMenuConfiguration? {
-        guard let indexPath = indexPaths.first, let page = pages[safe: indexPath.row] else {
-            return nil
-        }
-        return PageCollectionViewCell.makePresetsContextMenu(for: page) { [weak self] page, preset in
-            self?.onPageSelect?(page, preset)
-        }
-    }
-
-    func collectionView(_ collectionView: UICollectionView,
-                        contextMenuConfiguration configuration: UIContextMenuConfiguration,
-                        highlightPreviewForItemAt indexPath: IndexPath) -> UITargetedPreview? {
-        guard let cell = collectionView.cellForItem(at: indexPath) as? PageCollectionViewCell else {
-            return nil
-        }
-        return cell.contextMenuTargetedPreview
+        return layout
     }
 
 }

@@ -120,27 +120,6 @@ final class PageCollectionViewCell: UICollectionViewCell {
 
     // MARK: - Methods
 
-    static func makePresetsContextMenu(
-        for page: PageModel,
-        onPresetSelect: @escaping (PageModel, StringRepresentable) -> Void
-    ) -> UIContextMenuConfiguration? {
-        guard page.playbookPage.presets.count > 1 else {
-            return nil
-        }
-        return UIContextMenuConfiguration(
-            identifier: nil,
-            previewProvider: nil,
-            actionProvider: { _ in
-                let actions = page.playbookPage.presets.map { item in
-                    UIAction(title: item.preset.title) { _ in
-                        onPresetSelect(page, item.preset)
-                    }
-                }
-                return UIMenu(title: page.name, children: actions)
-            }
-        )
-    }
-
     func configure(with model: PageModel) {
         titleLabel.text = model.name
         titleLabel.apply(style: .textRegular14Black)

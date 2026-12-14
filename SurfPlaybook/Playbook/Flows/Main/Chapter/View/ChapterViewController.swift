@@ -10,6 +10,14 @@ import UIKit
 
 final class ChapterViewController: UIViewController {
 
+    // MARK: - Constants
+
+    private enum Constants {
+        static let cellHeight: CGFloat = 209
+        static let sectionInset: UIEdgeInsets = .init(top: 20, left: 8, bottom: 20, right: 8)
+        static let lineSpacing: CGFloat = 8
+    }
+
     // MARK: - IBOutlets
 
     @IBOutlet private weak var collectionView: UICollectionView!
@@ -48,21 +56,51 @@ private extension ChapterViewController {
 
     func configureAppearance(chapter: ChapterModel) {
         configureNavigationBar(title: chapter.name)
+        configureCollectionView()
         configureAdapter()
 
         view.backgroundColor = Colors.Main.background
-        collectionView.backgroundColor = Colors.Main.background
     }
 
     func configureNavigationBar(title: String) {
         navigationItem.title = title
     }
 
+    func configureCollectionView() {
+        collectionView.backgroundColor = Colors.Main.background
+        collectionView.clipsToBounds = false
+        collectionView.alwaysBounceVertical = true
+    }
+
     func configureAdapter() {
-        adapter = ChapterAdapter(collectionView: collectionView)
+        adapter = ChapterAdapter(collectionView: collectionView, layout: makeCollectionViewLayout())
         adapter?.onPageSelect = { [weak self] page, preset in
             self?.output?.showPage(page, preset: preset)
         }
+    }
+
+    func makeCollectionViewLayout() -> UICollectionViewLayout {
+        let layout = UICollectionViewFlowLayout()
+        layout.scrollDirection = .vertical
+        layout.itemSize = .init(width: appropriateCellWidth(), height: Constants.cellHeight)
+        layout.sectionInset = Constants.sectionInset
+        layout.minimumLineSpacing = Constants.lineSpacing
+        layout.minimumInteritemSpacing = appropriateInterItemSpace()
+        return layout
+    }
+
+    func appropriateCellWidth() -> CGFloat {
+        let fixedSpaces = [
+            appropriateInterItemSpace(),
+            Constants.sectionInset.left,
+            Constants.sectionInset.right
+        ].reduce(0, +)
+        let availableWidth = UIScreen.main.bounds.width - fixedSpaces
+        return availableWidth / 2
+    }
+
+    func appropriateInterItemSpace() -> CGFloat {
+        return UIScreen.main.bounds.width.truncatingRemainder(dividingBy: 2)
     }
 
 }
