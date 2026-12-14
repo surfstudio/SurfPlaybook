@@ -6,24 +6,32 @@
 //  Copyright © 2021 Surf. All rights reserved.
 //
 
-final class MainCoordinator: BaseCoordinator, MainCoordinatorOutput {
+import UIKit
 
-    // MARK: - MainCoordinatorOutput
+/// Навигация вкладки с главами и страницами компонентов
+final class MainCoordinator {
 
     // MARK: - Private Properties
 
-    private let router: Router
+    private let navigator: PlaybookNavigator
 
     // MARK: - Initialization
 
-    init(router: Router) {
-        self.router = router
+    init(navigator: PlaybookNavigator) {
+        self.navigator = navigator
     }
 
-    // MARK: - Coordinator
+    // MARK: - Methods
 
-    override func start(with deepLinkOption: DeepLinkOption?) {
-        showPlaybook()
+    func makeRoot() -> UIViewController {
+        let (view, output) = MainModuleConfigurator().configure()
+        output.onPageShow = { [weak self] page, preset in
+            self?.showPlaybookPage(page, initialPreset: preset)
+        }
+        output.onChapterShow = { [weak self] chapter in
+            self?.showPlaybookChapter(chapter)
+        }
+        return view
     }
 
 }
@@ -32,23 +40,12 @@ final class MainCoordinator: BaseCoordinator, MainCoordinatorOutput {
 
 private extension MainCoordinator {
 
-    func showPlaybook() {
-        let (view, output) = MainModuleConfigurator().configure()
-        output.onPageShow = { [weak self] page, preset in
-            self?.showPlaybookPage(page, initialPreset: preset)
-        }
-        output.onChapterShow = { [weak self] chapter in
-            self?.showPlaybookChapter(chapter)
-        }
-        router.setNavigationControllerRootModule(view, animated: false, hideBar: false)
-    }
-
     func showPlaybookChapter(_ chapter: ChapterModel) {
         let (view, output) = ChapterModuleConfigurator().configure(chapter: chapter)
         output.onPageShow = { [weak self] page, preset in
             self?.showPlaybookPage(page, initialPreset: preset)
         }
-        router.push(view)
+        navigator.push(view)
     }
 
     func showPlaybookPage(_ page: PlaybookPage, initialPreset: StringRepresentable? = nil) {
@@ -56,15 +53,15 @@ private extension MainCoordinator {
         output.onPresetsOpen = { [weak self, weak input] config in
             self?.showOptionSelector(config: config, handler: input)
         }
-        router.push(view)
+        navigator.push(view)
     }
 
     func showOptionSelector(config: OptionSelectorConfig, handler: OptionSelectorHandler?) {
         let (view, output) = OptionSelectorModuleConfigurator().configure(with: config, handler: handler)
         output.onClose = { [weak self] in
-            self?.router.dismissModule()
+            self?.navigator.dismissTop()
         }
-        router.present(view)
+        navigator.present(view)
     }
 
 }

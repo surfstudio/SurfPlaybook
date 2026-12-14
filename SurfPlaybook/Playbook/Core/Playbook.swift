@@ -34,9 +34,13 @@ public final class Playbook {
     private(set) var uiKitPages: [PlaybookUIKitPage] = []
     private(set) var flowCoordinators: [PlaybookFlowCoordinator] = []
 
+    /// Навигация внутри иерархии плейбука
+    let navigator = PlaybookNavigator()
+
     // MARK: - Private Properties
 
-    private let coordinator = PlaybookCoordinator()
+    /// Корневой контроллер показанного плейбука
+    private var rootController: PlaybookRootController?
 
     // MARK: - Public Methods
 
@@ -44,8 +48,16 @@ public final class Playbook {
     ///
     /// При старте приложения требуется вызвать этот метод, передав ему соответствующее window,
     /// на котором будет показан playbook, предварительно заполнив его необходимыми компонентами.
+    /// - Parameter window: окно, корневым контроллером которого станет плейбук.
+    ///   Если `nil`, используется текущее key-окно.
     public func start(from window: UIWindow?) {
-        coordinator.start()
+        guard let window = window ?? UIApplication.firstKeyWindow else {
+            assertionFailure("Playbook.start(from:): не найдено окно для показа")
+            return
+        }
+        let rootController = makeRootController()
+        self.rootController = rootController
+        window.rootViewController = rootController
     }
 
     /// Метод для добавления соответствующих глав с reuse-компонентами в playbook
@@ -88,7 +100,18 @@ public final class Playbook {
         chapters.removeAll()
         uiKitPages.removeAll()
         flowCoordinators.removeAll()
-        coordinator.removeAllDependencies()
+    }
+
+}
+
+// MARK: - Private Methods
+
+private extension Playbook {
+
+    func makeRootController() -> PlaybookRootController {
+        let controller = PlaybookRootController(assembly: PlaybookAssembly(navigator: navigator))
+        navigator.rootController = controller
+        return controller
     }
 
 }

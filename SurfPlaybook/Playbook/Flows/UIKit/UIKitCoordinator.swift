@@ -6,24 +6,29 @@
 //  Copyright © 2021 Surf. All rights reserved.
 //
 
-final class UIKitCoordinator: BaseCoordinator, UIKitCoordinatorOutput {
+import UIKit
 
-    // MARK: - UIKitCoordinatorOutput
+/// Навигация вкладки UIKit-страниц
+final class UIKitCoordinator {
 
     // MARK: - Private Properties
 
-    private let router: Router
+    private let navigator: PlaybookNavigator
 
     // MARK: - Initialization
 
-    init(router: Router) {
-        self.router = router
+    init(navigator: PlaybookNavigator) {
+        self.navigator = navigator
     }
 
-    // MARK: - Coordinator
+    // MARK: - Methods
 
-    override func start(with deepLinkOption: DeepLinkOption?) {
-        showKit()
+    func makeRoot() -> UIViewController {
+        let (view, output) = UIKitModuleConfigurator().configure()
+        output.onPageOpen = { [weak self] page in
+            self?.showKitPage(page: page)
+        }
+        return view
     }
 
 }
@@ -32,17 +37,9 @@ final class UIKitCoordinator: BaseCoordinator, UIKitCoordinatorOutput {
 
 private extension UIKitCoordinator {
 
-    func showKit() {
-        let (view, output) = UIKitModuleConfigurator().configure()
-        output.onPageOpen = { [weak self] page in
-            self?.showKitPage(page: page)
-        }
-        router.setNavigationControllerRootModule(view, animated: false, hideBar: false)
-    }
-
     func showKitPage(page: PlaybookUIKitPage) {
         let (view, _) = UIKitPageModuleConfigurator().configure(page: page)
-        router.push(view)
+        navigator.push(view)
     }
 
 }
