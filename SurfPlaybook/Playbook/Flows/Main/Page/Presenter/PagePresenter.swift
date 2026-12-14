@@ -6,6 +6,7 @@
 //  Copyright © 2021 Surf. All rights reserved.
 //
 
+import Combine
 import Foundation
 
 final class PagePresenter: PageModuleOutput {
@@ -21,20 +22,18 @@ final class PagePresenter: PageModuleOutput {
     // MARK: - Private Properties
 
     private let page: PlaybookPage
-    private let storage: PlaybookStorageInterface
-    private let notificationService: PlaybookNotificationServiceInterface
+    private let settings: PlaybookSettingsStore
+    private var settingsSubscription: AnyCancellable?
     private var selectedPreset: StringRepresentable?
 
     // MARK: - Initialization
 
     init(page: PlaybookPage,
          initialPreset: StringRepresentable? = nil,
-         storage: PlaybookStorageInterface,
-         notificationService: PlaybookNotificationServiceInterface) {
+         settings: PlaybookSettingsStore) {
         self.page = page
         self.selectedPreset = initialPreset
-        self.storage = storage
-        self.notificationService = notificationService
+        self.settings = settings
     }
 
 }
@@ -62,8 +61,9 @@ extension PagePresenter: PageViewOutput {
 
     func viewLoaded() {
         view?.setupInitialState(with: page, preset: selectedPreset)
-        view?.updateBackgroundAppearance(isColored: storage.isColoredBackground)
-        notificationService.subscribe(self, on: .coloredBackgroundIsChanged, selector: #selector(updatePage))
+        settingsSubscription = settings.$isColoredBackground.sink { [weak self] isColored in
+            self?.view?.updateBackgroundAppearance(isColored: isColored)
+        }
     }
 
     func showPresets() {
@@ -74,17 +74,6 @@ extension PagePresenter: PageViewOutput {
                                           values: page.presets.map { $0.preset },
                                           selectedValue: selectedPreset)
         onPresetsOpen?(config)
-    }
-
-}
-
-// MARK: - Private Methods
-
-private extension PagePresenter {
-
-    @objc
-    func updatePage() {
-        view?.updateBackgroundAppearance(isColored: storage.isColoredBackground)
     }
 
 }

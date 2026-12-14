@@ -39,7 +39,8 @@ final class PlaybookAssembly {
             tabCoordinators[tab] = coordinator
             return coordinator.makeRoot()
         case .settings:
-            return SettingsModuleConfigurator().configure().view
+            return PlaybookHostingController(title: StringsConfig.settingsTabTitle,
+                                             rootView: SettingsScreen(settings: .shared))
         }
     }
 
