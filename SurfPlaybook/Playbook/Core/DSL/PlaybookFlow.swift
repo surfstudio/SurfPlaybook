@@ -93,7 +93,7 @@ public final class PlaybookFlow: PlaybookFlowCoordinator {
 private extension PlaybookFlow {
 
     func start() {
-        guard let top = UIApplication.topViewController() else {
+        guard let top = Playbook.shared.navigator.topViewController else {
             assertionFailure("PlaybookFlow '\(name)': не удалось найти верхний контроллер")
             return
         }

@@ -6,26 +6,25 @@
 //  Copyright © 2021 Surf. All rights reserved.
 //
 
-final class FlowsCoordinator: BaseCoordinator, FlowsCoordinatorOutput {
+import UIKit
 
-    // MARK: - FlowsCoordinatorOutput
+/// Навигация вкладки flow-координаторов
+final class FlowsCoordinator {
 
     // MARK: - Private Properties
 
-    private let router: Router
+    private let navigator: PlaybookNavigator
 
     // MARK: - Initialization
 
-    init(router: Router) {
-        self.router = router
+    init(navigator: PlaybookNavigator) {
+        self.navigator = navigator
     }
 
-    // MARK: - Coordinator
+    // MARK: - Methods
 
-    override func start(with deepLinkOption: DeepLinkOption?) {
-        showFlows(title: nil,
-                  coordinators: Playbook.shared.flowCoordinators,
-                  asRoot: true)
+    func makeRoot() -> UIViewController {
+        makeFlows(title: nil, coordinators: Playbook.shared.flowCoordinators)
     }
 
 }
@@ -34,20 +33,15 @@ final class FlowsCoordinator: BaseCoordinator, FlowsCoordinatorOutput {
 
 private extension FlowsCoordinator {
 
-    func showFlows(title: String?,
-                   coordinators: [PlaybookFlowCoordinator],
-                   asRoot: Bool) {
+    func makeFlows(title: String?, coordinators: [PlaybookFlowCoordinator]) -> UIViewController {
         let (view, output) = FlowsModuleConfigurator().configure(title: title, coordinators: coordinators)
         output.onFlowsShow = { [weak self] payload in
-            self?.showFlows(title: payload.title,
-                            coordinators: payload.coordinators,
-                            asRoot: false)
+            guard let self else {
+                return
+            }
+            self.navigator.push(self.makeFlows(title: payload.title, coordinators: payload.coordinators))
         }
-        if asRoot {
-            router.setNavigationControllerRootModule(view, animated: false, hideBar: false)
-        } else {
-            router.push(view)
-        }
+        return view
     }
 
 }
