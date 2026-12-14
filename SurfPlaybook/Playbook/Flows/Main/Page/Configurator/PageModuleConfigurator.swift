@@ -23,8 +23,7 @@ final class PageModuleConfigurator {
         let view = UIViewController.instantiate(ofType: PageViewController.self)
         let presenter = PagePresenter(page: page,
                                       initialPreset: initialPreset,
-                                      storage: PlaybookUserDefaultsService(),
-                                      notificationService: PlaybookNotificationService())
+                                      settings: .shared)
 
         presenter.view = view
         view.output = presenter
