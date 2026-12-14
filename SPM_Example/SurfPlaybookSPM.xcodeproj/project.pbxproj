@@ -14,6 +14,7 @@
 		90F42CF42641871A00C681B8 /* TestChapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90F42CF32641871A00C681B8 /* TestChapter.swift */; };
 		90F42CF82641883D00C681B8 /* TestUIKitPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90F42CF72641883D00C681B8 /* TestUIKitPage.swift */; };
 		A1D5C0DE0000000000000002 /* DSLChapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D5C0DE0000000000000001 /* DSLChapter.swift */; };
+		A1D5C0DE0000000000000004 /* DSLFlows.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D5C0DE0000000000000003 /* DSLFlows.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -25,6 +26,7 @@
 		90F42CF32641871A00C681B8 /* TestChapter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestChapter.swift; sourceTree = "<group>"; };
 		90F42CF72641883D00C681B8 /* TestUIKitPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestUIKitPage.swift; sourceTree = "<group>"; };
 		A1D5C0DE0000000000000001 /* DSLChapter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DSLChapter.swift; sourceTree = "<group>"; };
+		A1D5C0DE0000000000000003 /* DSLFlows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DSLFlows.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -72,6 +74,7 @@
 			children = (
 				90F42CF22641870300C681B8 /* Chapters */,
 				90F42CF62641882C00C681B8 /* UIKitPages */,
+				A1D5C0DE0000000000000005 /* Flows */,
 			);
 			path = Playbook;
 			sourceTree = "<group>";
@@ -91,6 +94,14 @@
 				90F42CF72641883D00C681B8 /* TestUIKitPage.swift */,
 			);
 			path = UIKitPages;
+			sourceTree = "<group>";
+		};
+		A1D5C0DE0000000000000005 /* Flows */ = {
+			isa = PBXGroup;
+			children = (
+				A1D5C0DE0000000000000003 /* DSLFlows.swift */,
+			);
+			path = Flows;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -171,6 +182,7 @@
 				90F388B0263C57D9005AB9DE /* AppDelegate.swift in Sources */,
 				90F42CF42641871A00C681B8 /* TestChapter.swift in Sources */,
 				A1D5C0DE0000000000000002 /* DSLChapter.swift in Sources */,
+				A1D5C0DE0000000000000004 /* DSLFlows.swift in Sources */,
 				90F42CF82641883D00C681B8 /* TestUIKitPage.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
