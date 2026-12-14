@@ -19,7 +19,7 @@ import SwiftUI
 /// Варианты различаются меткой замыкания: `swiftUI:`, `view:` или `container:`.
 /// Используйте метку явно: при trailing-замыкании компилятор не всегда выберет нужную перегрузку
 /// (например, `SUIViewContainer` - это одновременно `UIView` и `PlaybookContainer`).
-/// Превью страницы строится по первому кейсу перечисления.
+/// Превью страницы строится по `preview`, а если он не задан - по первому кейсу перечисления.
 public extension PlaybookPage {
 
     /// Страница с пресетами из `CaseIterable`-перечисления и произвольным `PlaybookContainer`.
@@ -28,11 +28,14 @@ public extension PlaybookPage {
     ///   - name: название UI-компонента
     ///   - description: опциональное описание компонента
     ///   - presets: тип перечисления пресетов, порядок кейсов = порядок в списке пресетов
+    ///   - preview: отдельная конфигурация для снимка превью, не совпадающая ни с одним пресетом
+    ///     (например, с отключенной анимацией). Название пресета не используется.
     ///   - container: замыкание, строящее контейнер для выбранного пресета
     init<Preset: CaseIterable & StringRepresentable>(
         name: String,
         description: String? = nil,
         presets: Preset.Type,
+        preview: PlaybookPreset? = nil,
         container: @escaping (Preset) -> PlaybookContainer
     ) {
         let allPresets = Array(Preset.allCases)
@@ -40,7 +43,7 @@ public extension PlaybookPage {
         Self.assertUniqueTitles(allPresets.map(\.title), page: name)
 
         let first = allPresets[0]
-        self.init(name: name, description: description, config: { _ in container(first) })
+        self.init(name: name, description: description, config: preview?.provider ?? { _ in container(first) })
         self.presets = allPresets.map { preset in
             (preset: preset, config: { _ in container(preset) })
         }
@@ -53,11 +56,12 @@ public extension PlaybookPage {
         name: String,
         description: String? = nil,
         presets: Preset.Type,
+        preview: PlaybookPreset? = nil,
         width: CGFloat? = nil,
         height: CGFloat? = nil,
         @ViewBuilder swiftUI content: @escaping (Preset) -> Content
     ) {
-        self.init(name: name, description: description, presets: presets, container: { preset in
+        self.init(name: name, description: description, presets: presets, preview: preview, container: { preset in
             SUIViewContainer(width: width, height: height) { content(preset) }
         })
     }
@@ -69,11 +73,12 @@ public extension PlaybookPage {
         name: String,
         description: String? = nil,
         presets: Preset.Type,
+        preview: PlaybookPreset? = nil,
         sizing: PlaybookSizing = .intrinsic,
         insets: UIEdgeInsets = .zero,
         view: @escaping (Preset) -> View
     ) {
-        self.init(name: name, description: description, presets: presets, container: { preset in
+        self.init(name: name, description: description, presets: presets, preview: preview, container: { preset in
             ViewContainer(view(preset), sizing: sizing, insets: insets)
         })
     }

@@ -41,6 +41,13 @@ enum DSLChapter {
                 }
             }
 
+            // Отдельное превью: в списке пресетов его нет
+            PlaybookPage("Progress", description: "preview отдельно от пресетов",
+                         preview: PlaybookPreset("preview", swiftUI: { ProgressView(value: 0.5).frame(width: 160) })) {
+                PlaybookPreset("Spinner") { ProgressView() }
+                PlaybookPreset("Linear", width: 240) { ProgressView(value: 0.3) }
+            }
+
             // Ячейка таблицы
             PlaybookPage("Cell", description: "UITableViewCell") {
                 PlaybookPreset("Title", tableCell: DemoTableCell.self, registerType: .class) { cell, _ in

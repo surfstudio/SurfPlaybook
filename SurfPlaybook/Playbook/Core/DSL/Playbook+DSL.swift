@@ -19,11 +19,20 @@ public extension PlaybookPage {
     ///     PlaybookPreset("6 pins") { PinView(count: 6) }
     /// }
     /// ```
-    /// - Превью страницы строится по первому пресету.
-    /// - Если пресет один, кнопка выбора пресетов не показывается.
+    /// - Превью страницы строится по `preview`, а если он не задан - по первому пресету.
+    /// - Если пресет один и `preview` не задан, кнопка выбора пресетов не показывается.
     /// - Названия пресетов должны быть уникальны (проверяется в DEBUG).
+    ///
+    /// - Parameters:
+    ///   - name: название UI-компонента
+    ///   - description: опциональное описание компонента
+    ///   - preview: отдельная конфигурация для снимка превью, не попадающая в список пресетов.
+    ///     Пригодится, если компонент анимирован или его пресеты неудобны для превью.
+    ///     Название пресета не используется.
+    ///   - presets: пресеты страницы, порядок сохраняется в списке выбора
     init(_ name: String,
          description: String? = nil,
+         preview: PlaybookPreset? = nil,
          @PlaybookBuilder<PlaybookPreset> presets: () -> [PlaybookPreset]) {
         let presets = presets()
         Self.assertUniqueTitles(presets.map(\.title), page: name)
@@ -34,8 +43,9 @@ public extension PlaybookPage {
             return
         }
 
-        self.init(name: name, description: description, config: first.provider)
-        if presets.count > 1 {
+        self.init(name: name, description: description, config: preview?.provider ?? first.provider)
+        // При отдельном превью единственный пресет тоже нужен в списке: иначе страница покажет превью
+        if presets.count > 1 || preview != nil {
             self.presets = presets.map { (preset: $0, config: $0.provider) }
         }
     }
