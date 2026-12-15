@@ -11,15 +11,15 @@ import UIKit
 
 /// Экран страницы компонента.
 ///
-/// Остаётся UIKit-контроллером: контейнеры (`ViewContainer`, `SUIViewContainer`, ячейки)
-/// встраиваются в его `view`, а `SUIViewContainer` находит его как родителя по responder chain.
+/// Остаётся UIKit-контроллером. Компонент встраивается в холст `PageCanvasController`
+/// внутри `UIScrollView`: высокие и широкие компоненты прокручиваются, узкие центрируются.
 /// Выбор пресета — SwiftUI-шит `PresetPickerView`.
 final class PageController: UIViewController, PlaybookOwnScreen {
 
     // MARK: - Constants
 
     private enum Constants {
-        static let contentTopInset: CGFloat = 50
+        static let contentInset: CGFloat = 16
     }
 
     // MARK: - Private Properties
@@ -28,8 +28,14 @@ final class PageController: UIViewController, PlaybookOwnScreen {
     private let settings: PlaybookSettingsStore
     /// Индекс выбранного пресета в `page.presets`, `nil` — пресетов нет
     private var selectedIndex: Int?
-    private var contentView: UIView?
     private var settingsSubscription: AnyCancellable?
+
+    private let scrollView = UIScrollView()
+    /// Документ scroll view: не уже экрана, расширяется под широкий холст
+    private let documentView = UIView()
+    private let canvasController = PageCanvasController()
+    /// Целевая ширина холста; приоритет ниже required, чтобы компонент с жёсткой шириной мог расширить холст
+    private var canvasWidthConstraint: NSLayoutConstraint?
 
     // MARK: - Initialization
 
@@ -58,6 +64,7 @@ final class PageController: UIViewController, PlaybookOwnScreen {
     override func viewDidLoad() {
         super.viewDidLoad()
         configureNavigationBar()
+        configureScrollView()
         configureGesture()
         showContent()
         settingsSubscription = settings.$isColoredBackground.sink { [weak self] isColored in
@@ -77,10 +84,7 @@ final class PageController: UIViewController, PlaybookOwnScreen {
 extension PageController: UIGestureRecognizerDelegate {
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
-        guard let content = contentView else {
-            return true
-        }
-        return !(touch.view?.isDescendant(of: content) ?? true)
+        !canvasController.containsContent(touch.view)
     }
 
 }
@@ -98,6 +102,54 @@ private extension PageController {
         addRightBarButtons([presetsItem, themeToggleBarItem].compactMap { $0 })
     }
 
+    func configureScrollView() {
+        scrollView.alwaysBounceVertical = true
+        scrollView.keyboardDismissMode = .interactive
+        scrollView.backgroundColor = .clear
+        documentView.backgroundColor = .clear
+
+        addChild(canvasController)
+        let canvas: UIView = canvasController.view
+
+        [scrollView, documentView, canvas].forEach { $0.translatesAutoresizingMaskIntoConstraints = false }
+        view.addSubview(scrollView)
+        scrollView.addSubview(documentView)
+        documentView.addSubview(canvas)
+        canvasController.didMove(toParent: self)
+
+        let content = scrollView.contentLayoutGuide
+        let frame = scrollView.frameLayoutGuide
+        let canvasWidth = canvas.widthAnchor.constraint(equalTo: frame.widthAnchor)
+        canvasWidth.priority = .required - 1
+        canvasWidthConstraint = canvasWidth
+        let documentWidth = documentView.widthAnchor.constraint(equalTo: frame.widthAnchor)
+        documentWidth.priority = .defaultLow
+        // при открытой клавиатуре scroll view заканчивается над ней
+        let scrollBottom = scrollView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+        scrollBottom.priority = .defaultHigh
+
+        NSLayoutConstraint.activate([
+            scrollView.topAnchor.constraint(equalTo: view.topAnchor),
+            scrollView.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
+            scrollView.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
+            scrollView.bottomAnchor.constraint(lessThanOrEqualTo: view.keyboardLayoutGuide.topAnchor),
+            scrollBottom,
+
+            documentView.topAnchor.constraint(equalTo: content.topAnchor),
+            documentView.bottomAnchor.constraint(equalTo: content.bottomAnchor),
+            documentView.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+            documentView.trailingAnchor.constraint(equalTo: content.trailingAnchor),
+            documentView.widthAnchor.constraint(greaterThanOrEqualTo: frame.widthAnchor),
+            documentWidth,
+
+            canvas.topAnchor.constraint(equalTo: documentView.topAnchor, constant: Constants.contentInset),
+            canvas.bottomAnchor.constraint(equalTo: documentView.bottomAnchor, constant: -Constants.contentInset),
+            canvas.centerXAnchor.constraint(equalTo: documentView.centerXAnchor),
+            canvas.leadingAnchor.constraint(greaterThanOrEqualTo: documentView.leadingAnchor),
+            canvasWidth
+        ])
+    }
+
     func configureGesture() {
         let tapGesture = UITapGestureRecognizer(target: self, action: #selector(tapOnView))
         tapGesture.delegate = self
@@ -106,20 +158,7 @@ private extension PageController {
 
     func showContent() {
         let config = selectedIndex.map { page.presets[$0].config } ?? page.preferredConfig
-        setContent(config(self).loadView())
-    }
-
-    func setContent(_ newContentView: UIView) {
-        contentView?.removeFromSuperview()
-        contentView = newContentView
-        view.addSubview(newContentView)
-
-        // ширину для `.fillWidth` задаёт сам `ViewContainer` по safeArea супервью
-        NSLayoutConstraint.activate([
-            newContentView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor,
-                                                constant: Constants.contentTopInset),
-            newContentView.centerXAnchor.constraint(equalTo: view.centerXAnchor)
-        ])
+        canvasController.setContent(config(canvasController).loadView())
     }
 
     func selectPreset(at index: Int) {
