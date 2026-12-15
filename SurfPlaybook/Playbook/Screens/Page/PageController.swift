@@ -170,7 +170,6 @@ private extension PageController {
         canvasTop.isActive = true
         canvasTopConstraint = canvasTop
         updateHeader()
-        applyWidth(.auto)
     }
 
     func configureHeader() {
@@ -222,14 +221,22 @@ private extension PageController {
                 self?.view.backgroundColor = isColored ? Colors.Main.coloredBackground : Colors.Main.background
             }
             .store(in: &subscriptions)
+        // текущие значения применяем сразу, изменения — на следующем цикле: `@Published` шлёт значение
+        // в willSet, и синхронный лейаут внутри перерисовал бы панель со старым значением
+        applyContentSizeCategory(settings.contentSizeCategory)
+        applyWidth(settings.pageWidth)
         settings.$contentSizeCategory
             .removeDuplicates()
+            .dropFirst()
+            .receive(on: DispatchQueue.main)
             .sink { [weak self] category in
                 self?.applyContentSizeCategory(category)
             }
             .store(in: &subscriptions)
         settings.$pageWidth
             .removeDuplicates()
+            .dropFirst()
+            .receive(on: DispatchQueue.main)
             .sink { [weak self] option in
                 self?.applyWidth(option)
             }
