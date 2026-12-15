@@ -18,6 +18,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         Playbook.shared
             .add(chapter: TestChapter().build())
             .add { DSLChapter.build() }
+            .add { PageScreenChapter.build() }
             .add(uiKitPage: TestUIKitPage())
 
         DSLFlows.register(in: Playbook.shared)

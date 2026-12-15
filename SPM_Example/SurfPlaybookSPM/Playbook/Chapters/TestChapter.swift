@@ -57,7 +57,11 @@ private extension TestChapter {
 
     /// Новый API: CaseIterable-пресеты + SwiftUI без parent, switch без `Group {}`
     var pins: PlaybookPage {
-        PlaybookPage(name: "Pins", description: "CaseIterable + SwiftUI", presets: PinsPreset.self, swiftUI: { preset in
+        PlaybookPage(name: "Pins",
+                     description: "CaseIterable + SwiftUI",
+                     tags: [.swiftUI],
+                     presets: PinsPreset.self,
+                     swiftUI: { preset in
             switch preset {
             case .four, .six:
                 PinsView(count: preset.count)
@@ -98,10 +102,15 @@ private extension TestChapter {
 
 // MARK: - Presets
 
-private enum PinsPreset: String, CaseIterable, StringRepresentable {
+/// `PlaybookTagged` помечает отдельные кейсы тегами
+private enum PinsPreset: String, CaseIterable, StringRepresentable, PlaybookTagged {
     case four = "4 pins"
     case six = "6 pins"
     case eight = "8 pins"
+
+    var tags: [PlaybookTag] {
+        self == .eight ? [.new] : []
+    }
 
     var count: Int {
         switch self {
