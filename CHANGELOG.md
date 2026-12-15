@@ -7,6 +7,8 @@
 - **добавлена** шапка экрана компонента: `PlaybookPage.description` теперь отображается, плюс теги и текущий пресет с переходом к выбору
 - **добавлены** теги страниц и пресетов: `PlaybookTag`, `PlaybookTagged`, `PlaybookPage.tags`, параметр `tags:` в DSL, `CaseIterable`-инитах и `PlaybookPreset`; чипы на карточках, в шапке, списке пресетов и контекстном меню; фильтр по тегам на главном экране, поиск по тегам
 - **добавлены** автотеги `.swiftUI` / `.uiKit` по способу создания пресета или страницы (`swiftUI:` / `view:`, `tableCell:`, `collectionCell:`); `container:` и старый API без автотега; ручной тег с тем же названием важнее; отключаются `Playbook.automaticFrameworkTags = false`
+- **добавлен** автотег `.cell` для пресетов `tableCell:` / `collectionCell:`
+- **добавлена** проверка Dynamic Type на экране компонента: размер при L и AX3 сравнивается в невидимом экземпляре, при совпадении в шапке пометка «Размер не меняется при Dynamic Type»; отключается `Playbook.checksDynamicType = false`
 - **изменено** `TableViewCellContainer(width:)`, `CollectionViewCellContainer(..., width:)` и пресеты `tableCell:`/`collectionCell:`: `width` опционален, по умолчанию `nil` — ширина холста экрана страницы (раньше `UIScreen.main.bounds.width`)
 - **изменено** в замыкание `PlaybookContainerProvider` на экране страницы передаётся дочерний контроллер холста вместо самого экрана
 

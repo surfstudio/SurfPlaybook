@@ -53,7 +53,7 @@ enum DSLChapter {
 
             // Ячейка таблицы
             // ячейка без width: тянется по ширине холста, в том числе симулируемой
-            PlaybookPage("Cell", description: "UITableViewCell", tags: ["Cells"]) {
+            PlaybookPage("Cell", description: "UITableViewCell") {
                 PlaybookPreset("Title", tableCell: DemoTableCell.self, registerType: .class) { cell, _ in
                     cell.textLabel?.text = "Только заголовок"
                 }

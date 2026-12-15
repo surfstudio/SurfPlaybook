@@ -20,6 +20,7 @@ final class PageHeaderView: UIView {
     private let tagsStackView = UIStackView()
     private let descriptionLabel = UILabel()
     private let presetButton = UIButton(type: .system)
+    private let dynamicTypeLabel = UILabel()
 
     // MARK: - Properties
 
@@ -50,6 +51,11 @@ final class PageHeaderView: UIView {
         tagsStackView.arrangedSubviews.forEach { $0.removeFromSuperview() }
         tags.forEach { tagsStackView.addArrangedSubview(TagChipView(tag: $0)) }
         tagsStackView.isHidden = tags.isEmpty
+    }
+
+    /// Результат проверки Dynamic Type: пометка показывается, только если размер не меняется
+    func setDynamicTypeScales(_ scales: Bool?) {
+        dynamicTypeLabel.isHidden = scales != false
     }
 
     /// Название текущего пресета, `nil` — строка пресета скрыта
@@ -105,6 +111,20 @@ private extension PageHeaderView {
         presetButton.accessibilityIdentifier = "page.preset"
         presetButton.addAction(UIAction { [weak self] _ in self?.onPresetTap?() }, for: .touchUpInside)
         stackView.addArrangedSubview(presetButton)
+
+        let attachment = NSTextAttachment(image: UIImage(
+            systemName: "textformat.size",
+            withConfiguration: UIImage.SymbolConfiguration(pointSize: 11, weight: .medium)
+        )?.withTintColor(Colors.Text.second, renderingMode: .alwaysOriginal) ?? UIImage())
+        let text = NSMutableAttributedString(attachment: attachment)
+        text.append(NSAttributedString(string: " " + StringsConfig.pageDynamicTypeFixed))
+        dynamicTypeLabel.attributedText = text
+        dynamicTypeLabel.font = .systemFont(ofSize: 12)
+        dynamicTypeLabel.textColor = Colors.Text.second
+        dynamicTypeLabel.numberOfLines = 0
+        dynamicTypeLabel.isHidden = true
+        dynamicTypeLabel.accessibilityIdentifier = "page.dynamicTypeFixed"
+        stackView.addArrangedSubview(dynamicTypeLabel)
     }
 
 }

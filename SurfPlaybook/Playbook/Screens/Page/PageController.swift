@@ -40,6 +40,9 @@ final class PageController: UIViewController, PlaybookOwnScreen {
     /// Отступ холста от шапки: без шапки — ноль
     private var canvasTopConstraint: NSLayoutConstraint?
     private var didInitialCentering = false
+    private lazy var dynamicTypeProbe = DynamicTypeProbe(host: self)
+    /// Результаты проверки Dynamic Type по индексу пресета (`-1` — страница без пресетов)
+    private var dynamicTypeResults: [Int: Bool] = [:]
     private lazy var toolsController = UIHostingController(rootView: PageToolsPanel(settings: settings))
 
     // MARK: - Initialization
@@ -74,6 +77,16 @@ final class PageController: UIViewController, PlaybookOwnScreen {
         configureGesture()
         showContent()
         subscribeToSettings()
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        checkDynamicType()
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        dynamicTypeProbe.cancel()
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -184,6 +197,7 @@ private extension PageController {
         headerView.setPresetTitle(title)
         let presetTags = selectedIndex.map { page.presetTags(at: $0) } ?? []
         headerView.setTags((page.pageTags + presetTags).uniqued())
+        headerView.setDynamicTypeScales(dynamicTypeResults[selectedIndex ?? -1])
         canvasTopConstraint?.constant = headerView.isEmpty ? 0 : Constants.contentInset
     }
 
@@ -261,16 +275,7 @@ private extension PageController {
 
     /// Переопределяет размер шрифта только для холста: навбар и панель остаются в системном размере
     func applyContentSizeCategory(_ category: UIContentSizeCategory?) {
-        if #available(iOS 17.0, *) {
-            if let category {
-                canvasController.traitOverrides.preferredContentSizeCategory = category
-            } else {
-                canvasController.traitOverrides.remove(UITraitPreferredContentSizeCategory.self)
-            }
-        } else {
-            setOverrideTraitCollection(category.map { UITraitCollection(preferredContentSizeCategory: $0) },
-                                       forChild: canvasController)
-        }
+        overrideContentSizeCategory(category, forChild: canvasController)
     }
 
     /// Ширина холста: по экрану или фиксированная (тогда с пунктирной рамкой).
@@ -308,6 +313,29 @@ private extension PageController {
         canvasController.setContent(config(canvasController).loadView())
     }
 
+    /// Проверка, меняется ли размер текущего пресета с Dynamic Type; результат — пометкой в шапке
+    func checkDynamicType() {
+        let key = selectedIndex ?? -1
+        guard Playbook.shared.checksDynamicType, view.window != nil, dynamicTypeResults[key] == nil else {
+            return
+        }
+        let config = selectedIndex.map { page.presets[$0].config } ?? page.preferredConfig
+        let width = scrollView.bounds.width > 0 ? scrollView.bounds.width : view.bounds.width
+        dynamicTypeProbe.check(provider: config, width: width) { [weak self] scales in
+            guard let self else {
+                return
+            }
+            self.dynamicTypeResults[key] = scales
+            guard (self.selectedIndex ?? -1) == key else {
+                return
+            }
+            UIView.animate(withDuration: AnimationTime.small) {
+                self.updateHeader()
+                self.view.layoutIfNeeded()
+            }
+        }
+    }
+
     func selectPreset(at index: Int) {
         guard page.presets.indices.contains(index), index != selectedIndex else {
             return
@@ -315,6 +343,7 @@ private extension PageController {
         selectedIndex = index
         updateHeader()
         showContent()
+        checkDynamicType()
     }
 
     @objc

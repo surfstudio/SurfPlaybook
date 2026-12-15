@@ -20,6 +20,7 @@
 
 "Page.Tools.systemSize" = "Системный";
 "Page.Tools.autoWidth" = "Авто";
+"Page.DynamicType.fixed" = "Размер не меняется при Dynamic Type";
 "Page.Tools.customWidth" = "Своя";
 
 "Settings.ColoredBackground.name" = "Цветной бэкграунд";
