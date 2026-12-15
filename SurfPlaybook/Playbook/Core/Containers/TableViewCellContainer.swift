@@ -81,7 +81,7 @@ public class TableViewCellContainer<Cell: PlaybookTableCell>: UIView, TableAdapt
 
     // MARK: - UIView
 
-    public override func didMoveToSuperview() {
+    override public func didMoveToSuperview() {
         super.didMoveToSuperview()
         if width == nil {
             fillWidthBinding.update()

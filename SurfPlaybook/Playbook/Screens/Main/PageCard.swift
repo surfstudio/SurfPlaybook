@@ -27,6 +27,7 @@ struct PageCard: View {
         static let inset: CGFloat = 8
         static let cornerRadius: CGFloat = 12
         static let imageHeight: CGFloat = 152
+        static let maxTags = 2
     }
 
     // MARK: - Properties
@@ -104,6 +105,44 @@ private extension PageCard {
         )
         .overlay(alignment: .topTrailing) {
             presetsBadge
+        }
+        .overlay(alignment: .topLeading) {
+            tagChips
+        }
+    }
+
+    /// Не больше двух чипов, остальные — счётчиком «+N».
+    /// Чипы не обрезаются: если два не влезают, показывается один.
+    @ViewBuilder
+    var tagChips: some View {
+        let tags = page.cardTags
+        if !tags.isEmpty {
+            ViewThatFits(in: .horizontal) {
+                ForEach((1...min(tags.count, Constants.maxTags)).reversed(), id: \.self) { visible in
+                    tagRow(tags, visible: visible)
+                }
+                // даже один чип не влез — только счётчик
+                tagRow(tags, visible: 0)
+            }
+            .padding(8)
+            // место справа под бейдж количества пресетов
+            .padding(.trailing, 28)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    func tagRow(_ tags: [(tag: PlaybookTag, presetCount: Int?)], visible: Int) -> some View {
+        HStack(spacing: 4) {
+            ForEach(Array(tags.prefix(visible).enumerated()), id: \.offset) { _, item in
+                TagChip(tag: item.tag, presetCount: item.presetCount)
+                    .fixedSize()
+            }
+            if tags.count > visible {
+                Text("+\(tags.count - visible)")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundColor(PlaybookColor.textSecond)
+                    .fixedSize()
+            }
         }
     }
 
@@ -197,12 +236,19 @@ private struct PresetsContextMenu: ViewModifier {
 
     func body(content: Content) -> some View {
         let titles = page.presetTitles
+        let tags = page.presetTags
         if titles.count > 1 {
             content.contextMenu {
                 Section(page.name) {
                     ForEach(Array(titles.enumerated()), id: \.offset) { index, title in
-                        Button(title) {
+                        Button {
                             onSelect(index)
+                        } label: {
+                            // второй Text — подзаголовок пункта меню
+                            Text(title)
+                            if !tags[index].isEmpty {
+                                Text(tags[index].map(\.title).joined(separator: " · "))
+                            }
                         }
                     }
                 }

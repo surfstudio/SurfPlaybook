@@ -60,6 +60,10 @@ public struct PlaybookPage {
     ///     и возвращается UIView, его содержащее
     public var presets: [(preset: StringRepresentable, config: PlaybookContainerProvider)] = []
 
+    /// Теги страницы: показываются на карточке и экране страницы, по ним фильтруется главный экран.
+    /// Теги отдельных пресетов задаются через `PlaybookTagged` у объекта пресета (например, `PlaybookPreset(_:tags:)`).
+    public var tags: [PlaybookTag] = []
+
     // MARK: - Public Initialization
 
     /// Конструктор для создание страницы плейбука
@@ -81,6 +85,39 @@ public struct PlaybookPage {
         self.name = name
         self.description = description
         self.previewConfig = config
+    }
+
+}
+
+// MARK: - Tags
+
+extension PlaybookPage {
+
+    /// Теги пресета по индексу в `presets`
+    func presetTags(at index: Int) -> [PlaybookTag] {
+        guard presets.indices.contains(index) else {
+            return []
+        }
+        return (presets[index].preset as? PlaybookTagged)?.tags ?? []
+    }
+
+    /// Теги страницы и всех её пресетов без повторов, в порядке появления
+    var allTags: [PlaybookTag] {
+        (tags + presets.indices.flatMap { presetTags(at: $0) }).uniqued()
+    }
+
+    /// Есть ли у страницы или любого её пресета хотя бы один из тегов
+    func matches(anyOf filter: Set<PlaybookTag>) -> Bool {
+        !filter.isDisjoint(with: allTags)
+    }
+
+    /// Пресет, который стоит открыть для фильтра: если тег совпал только у пресетов — первый такой пресет,
+    /// если у самой страницы — `nil` (страница открывается как обычно)
+    func presetIndex(matching filter: Set<PlaybookTag>) -> Int? {
+        guard !filter.isEmpty, filter.isDisjoint(with: tags) else {
+            return nil
+        }
+        return presets.indices.first { !filter.isDisjoint(with: presetTags(at: $0)) }
     }
 
 }

@@ -37,6 +37,8 @@ final class PageController: UIViewController, PlaybookOwnScreen {
     private lazy var headerView = PageHeaderView(description: page.description)
     /// Целевая ширина холста; приоритет ниже required, чтобы компонент с жёсткой шириной мог расширить холст
     private var canvasWidthConstraint: NSLayoutConstraint?
+    /// Отступ холста от шапки: без шапки — ноль
+    private var canvasTopConstraint: NSLayoutConstraint?
     private var didInitialCentering = false
     private lazy var toolsController = UIHostingController(rootView: PageToolsPanel(settings: settings))
 
@@ -160,12 +162,14 @@ private extension PageController {
             headerView.leadingAnchor.constraint(equalTo: frame.leadingAnchor),
             headerView.widthAnchor.constraint(equalTo: frame.widthAnchor),
 
-            canvas.topAnchor.constraint(equalTo: headerView.bottomAnchor,
-                                        constant: headerView.isEmpty ? 0 : Constants.contentInset),
             canvas.bottomAnchor.constraint(equalTo: documentView.bottomAnchor, constant: -Constants.contentInset),
             canvas.centerXAnchor.constraint(equalTo: documentView.centerXAnchor),
             canvas.leadingAnchor.constraint(greaterThanOrEqualTo: documentView.leadingAnchor)
         ])
+        let canvasTop = canvas.topAnchor.constraint(equalTo: headerView.bottomAnchor)
+        canvasTop.isActive = true
+        canvasTopConstraint = canvasTop
+        updateHeader()
         applyWidth(.auto)
     }
 
@@ -173,13 +177,15 @@ private extension PageController {
         headerView.onPresetTap = { [weak self] in
             self?.showPresets()
         }
-        updatePresetTitle()
     }
 
-    /// Название текущего пресета в шапке — только если есть из чего выбирать
-    func updatePresetTitle() {
+    /// Теги и название текущего пресета в шапке; название — только если есть из чего выбирать
+    func updateHeader() {
         let title = page.presets.count > 1 ? selectedIndex.map { page.presets[$0].preset.title } : nil
         headerView.setPresetTitle(title)
+        let presetTags = selectedIndex.map { page.presetTags(at: $0) } ?? []
+        headerView.setTags((page.tags + presetTags).uniqued())
+        canvasTopConstraint?.constant = headerView.isEmpty ? 0 : Constants.contentInset
     }
 
     func configureToolsPanel() {
@@ -300,7 +306,7 @@ private extension PageController {
             return
         }
         selectedIndex = index
-        updatePresetTitle()
+        updateHeader()
         showContent()
     }
 
@@ -317,6 +323,7 @@ private extension PageController {
         let picker = UIHostingController(rootView: PresetPickerView(
             title: page.name,
             titles: page.presets.map { $0.preset.title },
+            tags: page.presets.indices.map { page.presetTags(at: $0) },
             selectedIndex: selectedIndex,
             onSelect: { [weak self] index in
                 self?.dismiss(animated: true)
