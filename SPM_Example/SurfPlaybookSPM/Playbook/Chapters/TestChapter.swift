@@ -59,7 +59,6 @@ private extension TestChapter {
     var pins: PlaybookPage {
         PlaybookPage(name: "Pins",
                      description: "CaseIterable + SwiftUI",
-                     tags: [.swiftUI],
                      presets: PinsPreset.self,
                      swiftUI: { preset in
             switch preset {

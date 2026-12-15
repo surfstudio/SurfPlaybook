@@ -41,7 +41,7 @@ enum PageScreenChapter {
             PlaybookPage("Dynamic Type",
                          description: "Слайдер «Aa» внизу меняет размер шрифта только у компонента",
                          tags: [.new]) {
-                PlaybookPreset("SwiftUI", tags: [.swiftUI]) {
+                PlaybookPreset("SwiftUI") {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Заголовок").font(.headline)
                         Text("Основной текст, который переносится на несколько строк при крупном шрифте.")
@@ -50,11 +50,11 @@ enum PageScreenChapter {
                     }
                     .padding()
                 }
-                PlaybookPreset("UIKit", tags: [.uiKit], sizing: .fillWidth(), insets: labelInsets, view: {
+                PlaybookPreset("UIKit", sizing: .fillWidth(), insets: labelInsets, view: {
                     makeDynamicLabel()
                 })
                 PlaybookPreset("UIKit (fixed font)",
-                               tags: [.uiKit, .deprecated],
+                               tags: [.deprecated],
                                sizing: .fillWidth(),
                                insets: labelInsets,
                                view: {

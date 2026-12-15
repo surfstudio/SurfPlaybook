@@ -63,7 +63,7 @@ struct PageModel: Identifiable {
     var cardTags: [(tag: PlaybookTag, presetCount: Int?)] {
         let page = playbookPage
         return page.allTags.map { tag in
-            guard !page.tags.contains(tag) else {
+            guard !page.pageTags.contains(tag) else {
                 return (tag, nil)
             }
             let count = page.presets.indices.filter { page.presetTags(at: $0).contains(tag) }.count

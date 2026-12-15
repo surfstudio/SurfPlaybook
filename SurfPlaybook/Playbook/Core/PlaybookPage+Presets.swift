@@ -73,6 +73,7 @@ public extension PlaybookPage {
                   container: { preset in
             SUIViewContainer(width: width, height: height) { content(preset) }
         })
+        self.automaticTags = [.swiftUI]
     }
 
     /// Страница с пресетами из `CaseIterable`-перечисления для `UIView`.
@@ -96,6 +97,7 @@ public extension PlaybookPage {
                   container: { preset in
             ViewContainer(view(preset), sizing: sizing, insets: insets)
         })
+        self.automaticTags = [.uiKit]
     }
 
 }
