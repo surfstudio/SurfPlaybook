@@ -34,6 +34,7 @@ final class PageController: UIViewController, PlaybookOwnScreen {
     /// Документ scroll view: не уже экрана, расширяется под широкий холст
     private let documentView = UIView()
     private let canvasController = PageCanvasController()
+    private lazy var headerView = PageHeaderView(description: page.description)
     /// Целевая ширина холста; приоритет ниже required, чтобы компонент с жёсткой шириной мог расширить холст
     private var canvasWidthConstraint: NSLayoutConstraint?
     private var didInitialCentering = false
@@ -123,10 +124,12 @@ private extension PageController {
 
         addChild(canvasController)
         let canvas: UIView = canvasController.view
+        configureHeader()
 
-        [scrollView, documentView, canvas].forEach { $0.translatesAutoresizingMaskIntoConstraints = false }
+        [scrollView, documentView, headerView, canvas].forEach { $0.translatesAutoresizingMaskIntoConstraints = false }
         view.addSubview(scrollView)
         scrollView.addSubview(documentView)
+        documentView.addSubview(headerView)
         documentView.addSubview(canvas)
         canvasController.didMove(toParent: self)
 
@@ -152,12 +155,31 @@ private extension PageController {
             documentView.widthAnchor.constraint(greaterThanOrEqualTo: frame.widthAnchor),
             documentWidth,
 
-            canvas.topAnchor.constraint(equalTo: documentView.topAnchor, constant: Constants.contentInset),
+            // шапка всегда по ширине экрана и не уезжает при горизонтальном скролле широкого холста
+            headerView.topAnchor.constraint(equalTo: documentView.topAnchor, constant: Constants.contentInset),
+            headerView.leadingAnchor.constraint(equalTo: frame.leadingAnchor),
+            headerView.widthAnchor.constraint(equalTo: frame.widthAnchor),
+
+            canvas.topAnchor.constraint(equalTo: headerView.bottomAnchor,
+                                        constant: headerView.isEmpty ? 0 : Constants.contentInset),
             canvas.bottomAnchor.constraint(equalTo: documentView.bottomAnchor, constant: -Constants.contentInset),
             canvas.centerXAnchor.constraint(equalTo: documentView.centerXAnchor),
             canvas.leadingAnchor.constraint(greaterThanOrEqualTo: documentView.leadingAnchor)
         ])
         applyWidth(.auto)
+    }
+
+    func configureHeader() {
+        headerView.onPresetTap = { [weak self] in
+            self?.showPresets()
+        }
+        updatePresetTitle()
+    }
+
+    /// Название текущего пресета в шапке — только если есть из чего выбирать
+    func updatePresetTitle() {
+        let title = page.presets.count > 1 ? selectedIndex.map { page.presets[$0].preset.title } : nil
+        headerView.setPresetTitle(title)
     }
 
     func configureToolsPanel() {
@@ -278,6 +300,7 @@ private extension PageController {
             return
         }
         selectedIndex = index
+        updatePresetTitle()
         showContent()
     }
 
