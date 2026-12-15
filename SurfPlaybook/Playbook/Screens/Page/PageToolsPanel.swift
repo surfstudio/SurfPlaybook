@@ -19,7 +19,8 @@ struct PageToolsPanel: View {
     @ObservedObject var settings: PlaybookSettingsStore
 
     /// Системный размер шрифта: на саму панель переопределение трейтов холста не действует
-    @Environment(\.dynamicTypeSize) private var systemTypeSize
+    @Environment(\.dynamicTypeSize)
+    private var systemTypeSize
 
     // MARK: - View
 

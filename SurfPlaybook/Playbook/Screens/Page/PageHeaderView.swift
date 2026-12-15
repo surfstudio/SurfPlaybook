@@ -7,7 +7,7 @@
 
 import UIKit
 
-/// Шапка экрана страницы над компонентом: описание страницы и текущий пресет.
+/// Шапка экрана страницы над компонентом: теги, описание страницы и текущий пресет.
 ///
 /// UIKit, а не SwiftUI: многострочное описание в `UIHostingController` с `intrinsicContentSize`
 /// получает высоту по идеальной (однострочной) ширине. Шапка не входит в холст,
@@ -17,6 +17,7 @@ final class PageHeaderView: UIView {
     // MARK: - Private Properties
 
     private let stackView = UIStackView()
+    private let tagsStackView = UIStackView()
     private let descriptionLabel = UILabel()
     private let presetButton = UIButton(type: .system)
 
@@ -43,6 +44,13 @@ final class PageHeaderView: UIView {
     }
 
     // MARK: - Methods
+
+    /// Теги страницы и текущего пресета
+    func setTags(_ tags: [PlaybookTag]) {
+        tagsStackView.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        tags.forEach { tagsStackView.addArrangedSubview(TagChipView(tag: $0)) }
+        tagsStackView.isHidden = tags.isEmpty
+    }
 
     /// Название текущего пресета, `nil` — строка пресета скрыта
     func setPresetTitle(_ title: String?) {
@@ -73,6 +81,11 @@ private extension PageHeaderView {
             stackView.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16)
         ])
 
+        tagsStackView.axis = .horizontal
+        tagsStackView.spacing = 4
+        tagsStackView.isHidden = true
+        stackView.addArrangedSubview(tagsStackView)
+
         descriptionLabel.text = description
         descriptionLabel.isHidden = description?.isEmpty ?? true
         descriptionLabel.numberOfLines = 0
@@ -92,6 +105,37 @@ private extension PageHeaderView {
         presetButton.accessibilityIdentifier = "page.preset"
         presetButton.addAction(UIAction { [weak self] _ in self?.onPresetTap?() }, for: .touchUpInside)
         stackView.addArrangedSubview(presetButton)
+    }
+
+}
+
+// MARK: - TagChipView
+
+/// UIKit-вариант `TagChip` для шапки
+private final class TagChipView: UIView {
+
+    private let label = UILabel()
+
+    init(tag: PlaybookTag) {
+        super.init(frame: .zero)
+        backgroundColor = tag.uiChipColor
+        layer.cornerRadius = 9
+        label.text = tag.title
+        label.font = .systemFont(ofSize: 10, weight: .semibold)
+        label.textColor = .white
+        label.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(label)
+        NSLayoutConstraint.activate([
+            heightAnchor.constraint(equalToConstant: 18),
+            label.centerYAnchor.constraint(equalTo: centerYAnchor),
+            label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 6),
+            label.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -6)
+        ])
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
     }
 
 }
