@@ -17,6 +17,16 @@ final class PageCanvasController: UIViewController {
     // MARK: - Private Properties
 
     private var contentView: UIView?
+    private let frameLayer = CAShapeLayer()
+
+    // MARK: - Properties
+
+    /// Показывать пунктирную рамку по краю холста — при симуляции ширины экрана
+    var showsFrame = false {
+        didSet {
+            frameLayer.isHidden = !showsFrame
+        }
+    }
 
     // MARK: - UIViewController
 
@@ -24,6 +34,31 @@ final class PageCanvasController: UIViewController {
         let canvas = UIView()
         canvas.backgroundColor = .clear
         view = canvas
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        frameLayer.fillColor = nil
+        frameLayer.lineWidth = 1
+        frameLayer.lineDashPattern = [4, 4]
+        frameLayer.isHidden = true
+        // рамка поверх компонента, но не перехватывает касания: слой, а не view
+        frameLayer.zPosition = 1
+        view.layer.addSublayer(frameLayer)
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        // рамка рисуется чуть снаружи холста, чтобы не перекрывать край компонента
+        frameLayer.frame = view.bounds
+        frameLayer.path = UIBezierPath(rect: view.bounds.insetBy(dx: -1, dy: -1)).cgPath
+        frameLayer.strokeColor = Colors.Main.active.resolvedColor(with: traitCollection).cgColor
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        // цвет слоя не обновляется сам при смене темы
+        frameLayer.strokeColor = Colors.Main.active.resolvedColor(with: traitCollection).cgColor
     }
 
     // MARK: - Methods

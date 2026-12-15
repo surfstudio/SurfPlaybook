@@ -36,6 +36,16 @@ internal enum L10n {
       internal static let title = L10n.tr("Localizable", "Main.ShowAll.title", fallback: "Все")
     }
   }
+  internal enum Page {
+    internal enum Tools {
+      /// Авто
+      internal static let autoWidth = L10n.tr("Localizable", "Page.Tools.autoWidth", fallback: "Авто")
+      /// Своя
+      internal static let customWidth = L10n.tr("Localizable", "Page.Tools.customWidth", fallback: "Своя")
+      /// Системный
+      internal static let systemSize = L10n.tr("Localizable", "Page.Tools.systemSize", fallback: "Системный")
+    }
+  }
   internal enum Settings {
     internal enum ColoredBackground {
       /// Цветной бэкграунд

@@ -18,6 +18,10 @@
 "Main.EmptyState.message" = "Здесь еще ничего нет :(";
 "Main.ShowAll.title" = "Все";
 
+"Page.Tools.systemSize" = "Системный";
+"Page.Tools.autoWidth" = "Авто";
+"Page.Tools.customWidth" = "Своя";
+
 "Settings.ColoredBackground.name" = "Цветной бэкграунд";
 
 "Common.Titles.cancel" = "Отмена";
