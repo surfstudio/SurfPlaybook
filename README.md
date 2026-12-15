@@ -241,6 +241,10 @@ enum ButtonPreset: String, CaseIterable, StringRepresentable, PlaybookTagged {
 ```
 
 - готовые теги: `.uiKit`, `.swiftUI`, `.new`, `.deprecated`; свой — строкой или `PlaybookTag("Beta", color: .systemPurple)`;
+- **автотеги**: пресеты и страницы, созданные через `swiftUI:`, получают `.swiftUI`, через `view:` / `tableCell:` /
+  `collectionCell:` — `.uiKit`. Пресеты `container:` и страницы старого API (`config:`) автотег не получают — пометьте вручную.
+  Тег отражает обёртку: UIView с `UIHostingController` внутри будет UIKit, `UIViewRepresentable` в `swiftUI:` — SwiftUI.
+  На карточке автотеги идут после ручных. Отключить: `Playbook.shared.automaticFrameworkTags = false` до `start`/`show`;
 - теги сравниваются по названию;
 - у страницы старого API — `page.tags = [...]`;
 - если фильтр совпал только с тегом пресета, страница открывается сразу на этом пресете.

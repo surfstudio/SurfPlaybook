@@ -22,6 +22,8 @@ import SwiftUI
 /// - `PlaybookPreset("Title", container: { controller in ... })` - произвольный `PlaybookContainer`.
 ///
 /// Во всех вариантах можно передать `tags:` — теги отдельного пресета (например, `[.new]` для нового стиля).
+/// Варианты `swiftUI:` и `view:` / `tableCell:` / `collectionCell:` дополнительно получают автотег
+/// `.swiftUI` / `.uiKit` (см. `Playbook.automaticFrameworkTags`), `container:` — нет.
 public struct PlaybookPreset: StringRepresentable, PlaybookTagged {
 
     // MARK: - Properties
@@ -29,15 +31,25 @@ public struct PlaybookPreset: StringRepresentable, PlaybookTagged {
     public let title: String
     /// Теги пресета: показываются в списке пресетов, на экране страницы и учитываются фильтром главного экрана
     public let tags: [PlaybookTag]
+    /// Автотеги по способу создания (`.swiftUI` / `.uiKit`), см. `Playbook.automaticFrameworkTags`
+    let automaticTags: [PlaybookTag]
     let provider: PlaybookContainerProvider
 
     // MARK: - Initialization
 
     /// Пресет с произвольным `PlaybookContainer`
     public init(_ title: String, tags: [PlaybookTag] = [], container: @escaping PlaybookContainerProvider) {
+        self.init(title, tags: tags, automaticTags: [], provider: container)
+    }
+
+    init(_ title: String,
+         tags: [PlaybookTag],
+         automaticTags: [PlaybookTag],
+         provider: @escaping PlaybookContainerProvider) {
         self.title = title
         self.tags = tags
-        self.provider = container
+        self.automaticTags = automaticTags
+        self.provider = provider
     }
 
     /// Пресет для `SwiftUI.View`. Контент оборачивается в `SUIViewContainer`.
@@ -46,7 +58,7 @@ public struct PlaybookPreset: StringRepresentable, PlaybookTagged {
                                        width: CGFloat? = nil,
                                        height: CGFloat? = nil,
                                        @ViewBuilder swiftUI content: @escaping () -> Content) {
-        self.init(title, tags: tags, container: { _ in
+        self.init(title, tags: tags, automaticTags: [.swiftUI], provider: { _ in
             SUIViewContainer(width: width, height: height, content)
         })
     }
@@ -57,7 +69,7 @@ public struct PlaybookPreset: StringRepresentable, PlaybookTagged {
                               sizing: PlaybookSizing = .intrinsic,
                               insets: UIEdgeInsets = .zero,
                               view: @escaping () -> View) {
-        self.init(title, tags: tags, container: { _ in
+        self.init(title, tags: tags, automaticTags: [.uiKit], provider: { _ in
             ViewContainer(view(), sizing: sizing, insets: insets)
         })
     }
@@ -71,7 +83,7 @@ public struct PlaybookPreset: StringRepresentable, PlaybookTagged {
                                          registerType: CellRegisterType = .nib,
                                          heightResolver: TableViewCellContainer<Cell>.HeightResolver? = nil,
                                          configure: @escaping TableViewCellContainer<Cell>.CellConfigurator) {
-        self.init(title, tags: tags, container: { _ in
+        self.init(title, tags: tags, automaticTags: [.uiKit], provider: { _ in
             TableViewCellContainer<Cell>(width: width,
                                          registerType: registerType,
                                          configureCell: configure,
@@ -89,7 +101,7 @@ public struct PlaybookPreset: StringRepresentable, PlaybookTagged {
                                               width: CGFloat? = nil,
                                               registerType: CellRegisterType = .nib,
                                               configure: @escaping CollectionViewCellContainer<Cell>.CellConfigurator) {
-        self.init(title, tags: tags, container: { _ in
+        self.init(title, tags: tags, automaticTags: [.uiKit], provider: { _ in
             CollectionViewCellContainer<Cell>(itemSize: itemSize,
                                               containerHeight: containerHeight,
                                               width: width,

@@ -183,7 +183,7 @@ private extension PageController {
         let title = page.presets.count > 1 ? selectedIndex.map { page.presets[$0].preset.title } : nil
         headerView.setPresetTitle(title)
         let presetTags = selectedIndex.map { page.presetTags(at: $0) } ?? []
-        headerView.setTags((page.tags + presetTags).uniqued())
+        headerView.setTags((page.pageTags + presetTags).uniqued())
         canvasTopConstraint?.constant = headerView.isEmpty ? 0 : Constants.contentInset
     }
 

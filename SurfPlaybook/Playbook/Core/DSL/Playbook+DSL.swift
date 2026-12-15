@@ -54,6 +54,7 @@ public extension PlaybookPage {
         } else {
             // единственный пресет не попадает в список — его теги становятся тегами страницы
             self.tags = (tags + first.tags).uniqued()
+            self.automaticTags = first.automaticTags
         }
     }
 

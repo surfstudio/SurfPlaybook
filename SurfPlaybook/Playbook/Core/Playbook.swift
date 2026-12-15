@@ -35,6 +35,12 @@ public final class Playbook {
     /// По умолчанию `false`.
     public var hidesNavigationBarForExternalScreens = false
 
+    /// Автоматически помечать страницы и пресеты тегами `.swiftUI` / `.uiKit` по способу создания:
+    /// `swiftUI:` — SwiftUI; `view:`, `tableCell:`, `collectionCell:` — UIKit.
+    /// Пресеты `container:` и страницы старого API (`config:`) автотег не получают.
+    /// Ручной тег с тем же названием важнее автоматического. Задавайте до `start`/`show`. По умолчанию `true`.
+    public var automaticFrameworkTags = true
+
     /// Скрывать таб-бар плейбука над экранами приложения, которые flow-координаторы пушат в стек плейбука
     /// (через `hidesBottomBarWhenPushed`). По умолчанию `false`.
     public var hidesTabBarForExternalScreens = false
