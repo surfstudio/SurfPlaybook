@@ -139,7 +139,6 @@ private extension PageController {
 
         addChild(canvasController)
         let canvas: UIView = canvasController.view
-        configureHeader()
 
         [scrollView, documentView, headerView, canvas].forEach { $0.translatesAutoresizingMaskIntoConstraints = false }
         view.addSubview(scrollView)
@@ -183,12 +182,6 @@ private extension PageController {
         canvasTop.isActive = true
         canvasTopConstraint = canvasTop
         updateHeader()
-    }
-
-    func configureHeader() {
-        headerView.onPresetTap = { [weak self] in
-            self?.showPresets()
-        }
     }
 
     /// Теги и название текущего пресета в шапке; название — только если есть из чего выбирать

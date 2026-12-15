@@ -20,6 +20,7 @@
 
 "Page.Tools.systemSize" = "System";
 "Page.Tools.autoWidth" = "Auto";
+"Page.Header.preset" = "Preset:";
 "Page.DynamicType.fixed" = "Size doesn't change with Dynamic Type";
 "Page.Tools.customWidth" = "Custom";
 
