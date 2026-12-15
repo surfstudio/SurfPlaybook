@@ -17,26 +17,29 @@ enum DSLChapter {
     static func build() -> PlaybookChapter {
         PlaybookChapter("DSL") {
             // SwiftUI-пресеты, сгенерированные циклом, + условный пресет
-            PlaybookPage("Dots", description: "for + if в билдере") {
+            // теги страницы и отдельного пресета
+            PlaybookPage("Dots", description: "for + if в билдере", tags: [.swiftUI]) {
                 for count in [3, 5, 7] {
                     PlaybookPreset("\(count) dots") { DotsView(count: count) }
                 }
                 if showExperimental {
-                    PlaybookPreset("Experimental", width: 240) {
+                    PlaybookPreset("Experimental", tags: [.new], width: 240) {
                         DotsView(count: 12).tint(.purple)
                     }
                 }
             }
 
             // UIView-пресеты с if/else
-            PlaybookPage("Button", description: "UIView + if/else") {
+            PlaybookPage("Button", description: "UIView + if/else", tags: [.uiKit]) {
                 for style in ButtonStyle.allCases {
                     if style == .filled {
                         PlaybookPreset(style.title, insets: .init(top: 8, left: 8, bottom: 8, right: 8), view: {
                             makeButton(style: style)
                         })
                     } else {
-                        PlaybookPreset(style.title, view: { makeButton(style: style) })
+                        PlaybookPreset(style.title, tags: style == .plain ? [.deprecated] : [], view: {
+                            makeButton(style: style)
+                        })
                     }
                 }
             }
@@ -49,7 +52,8 @@ enum DSLChapter {
             }
 
             // Ячейка таблицы
-            PlaybookPage("Cell", description: "UITableViewCell") {
+            // ячейка без width: тянется по ширине холста, в том числе симулируемой
+            PlaybookPage("Cell", description: "UITableViewCell", tags: [.uiKit, "Cells"]) {
                 PlaybookPreset("Title", tableCell: DemoTableCell.self, registerType: .class) { cell, _ in
                     cell.textLabel?.text = "Только заголовок"
                 }
