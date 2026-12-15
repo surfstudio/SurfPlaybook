@@ -116,3 +116,36 @@ extension UIViewController {
     }
 
 }
+
+// MARK: - UIContentSizeCategory
+
+extension UIContentSizeCategory {
+
+    /// Короткое название для панели и пометок: XS…XXXL, AX1…AX5
+    var playbookShortTitle: String {
+        switch self {
+        case .extraSmall: return "XS"
+        case .small: return "S"
+        case .medium: return "M"
+        case .large: return "L"
+        case .extraLarge: return "XL"
+        case .extraExtraLarge: return "XXL"
+        case .extraExtraExtraLarge: return "XXXL"
+        case .accessibilityMedium: return "AX1"
+        case .accessibilityLarge: return "AX2"
+        case .accessibilityExtraLarge: return "AX3"
+        case .accessibilityExtraExtraLarge: return "AX4"
+        case .accessibilityExtraExtraExtraLarge: return "AX5"
+        default: return rawValue
+        }
+    }
+
+    /// Трейты `base` с подменённым размером шрифта, `nil` — без подмены
+    static func traits(_ base: UITraitCollection, with category: UIContentSizeCategory?) -> UITraitCollection {
+        guard let category else {
+            return base
+        }
+        return UITraitCollection(traitsFrom: [base, UITraitCollection(preferredContentSizeCategory: category)])
+    }
+
+}

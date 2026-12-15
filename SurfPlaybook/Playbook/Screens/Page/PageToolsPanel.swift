@@ -204,21 +204,24 @@ private struct SizeCategory: Equatable {
 
     let category: UIContentSizeCategory
     let typeSize: DynamicTypeSize
-    let title: String
+
+    var title: String {
+        category.playbookShortTitle
+    }
 
     static let all: [SizeCategory] = [
-        .init(category: .extraSmall, typeSize: .xSmall, title: "XS"),
-        .init(category: .small, typeSize: .small, title: "S"),
-        .init(category: .medium, typeSize: .medium, title: "M"),
-        .init(category: .large, typeSize: .large, title: "L"),
-        .init(category: .extraLarge, typeSize: .xLarge, title: "XL"),
-        .init(category: .extraExtraLarge, typeSize: .xxLarge, title: "XXL"),
-        .init(category: .extraExtraExtraLarge, typeSize: .xxxLarge, title: "XXXL"),
-        .init(category: .accessibilityMedium, typeSize: .accessibility1, title: "AX1"),
-        .init(category: .accessibilityLarge, typeSize: .accessibility2, title: "AX2"),
-        .init(category: .accessibilityExtraLarge, typeSize: .accessibility3, title: "AX3"),
-        .init(category: .accessibilityExtraExtraLarge, typeSize: .accessibility4, title: "AX4"),
-        .init(category: .accessibilityExtraExtraExtraLarge, typeSize: .accessibility5, title: "AX5")
+        .init(category: .extraSmall, typeSize: .xSmall),
+        .init(category: .small, typeSize: .small),
+        .init(category: .medium, typeSize: .medium),
+        .init(category: .large, typeSize: .large),
+        .init(category: .extraLarge, typeSize: .xLarge),
+        .init(category: .extraExtraLarge, typeSize: .xxLarge),
+        .init(category: .extraExtraExtraLarge, typeSize: .xxxLarge),
+        .init(category: .accessibilityMedium, typeSize: .accessibility1),
+        .init(category: .accessibilityLarge, typeSize: .accessibility2),
+        .init(category: .accessibilityExtraLarge, typeSize: .accessibility3),
+        .init(category: .accessibilityExtraExtraLarge, typeSize: .accessibility4),
+        .init(category: .accessibilityExtraExtraExtraLarge, typeSize: .accessibility5)
     ]
 
     static func item(for category: UIContentSizeCategory) -> SizeCategory? {

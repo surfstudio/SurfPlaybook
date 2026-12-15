@@ -38,8 +38,10 @@ internal enum L10n {
   }
   internal enum Page {
     internal enum DynamicType {
-      /// Размер не меняется при Dynamic Type
-      internal static let fixed = L10n.tr("Localizable", "Page.DynamicType.fixed", fallback: "Размер не меняется при Dynamic Type")
+      /// Размер одинаковый при %@ и %@
+      internal static func fixed(_ p1: Any, _ p2: Any) -> String {
+        return L10n.tr("Localizable", "Page.DynamicType.fixed", String(describing: p1), String(describing: p2), fallback: "Размер одинаковый при %@ и %@")
+      }
     }
     internal enum Header {
       /// Пресет:

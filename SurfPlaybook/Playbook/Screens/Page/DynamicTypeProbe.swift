@@ -9,9 +9,12 @@ import UIKit
 
 /// Проверяет, меняется ли размер компонента вместе с Dynamic Type.
 ///
-/// Создаёт отдельный экземпляр компонента в невидимом холсте за правым краем экрана,
-/// измеряет его при размере шрифта L и AX3 и сравнивает. Одинаково работает для UIKit и SwiftUI:
-/// холст — дочерний контроллер в окне, поэтому трейты доходят и до `UIHostingController`.
+/// Создаёт по свежему экземпляру компонента для каждой из двух категорий
+/// (`Playbook.dynamicTypeCheckRange`, по умолчанию L и AX3) в невидимом холсте за правым краем экрана
+/// и сравнивает их размеры. Каждый экземпляр создаётся уже под своей категорией — переопределены и трейты
+/// холста, и `UITraitCollection.current`, — поэтому учитываются и шрифты, которые реагируют на смену трейтов,
+/// и шрифты, которые читаются один раз при создании компонента.
+/// Холст — дочерний контроллер в окне, поэтому трейты доходят и до `UIHostingController`.
 ///
 /// Размер не меняется и у компонентов без текста (иконки, индикаторы), и у компонентов
 /// с фиксированным размером — результат информационный, а не ошибка.
@@ -20,9 +23,7 @@ final class DynamicTypeProbe {
     // MARK: - Constants
 
     private enum Constants {
-        static let smallCategory: UIContentSizeCategory = .large
-        static let largeCategory: UIContentSizeCategory = .accessibilityExtraLarge
-        /// SwiftUI обновляет размер после смены трейтов не сразу
+        /// SwiftUI обновляет размер после встраивания не сразу
         static let settleDelay: TimeInterval = 0.15
         static let tolerance: CGFloat = 0.5
     }
@@ -51,47 +52,27 @@ final class DynamicTypeProbe {
 
     /// - Parameters:
     ///   - provider: конфигурация компонента (пресет)
+    ///   - categories: меньшая и большая категории для сравнения
     ///   - width: ширина холста для измерения
     ///   - completion: `true` — размер меняется вместе с Dynamic Type
     func check(provider: @escaping PlaybookContainerProvider,
+               categories: ClosedRange<UIContentSizeCategory>,
                width: CGFloat,
                completion: @escaping (Bool) -> Void) {
         cancel()
-        guard let host, host.isViewLoaded else {
-            return
-        }
         generation += 1
         let current = generation
 
-        let canvas = PageCanvasController()
-        host.addChild(canvas)
-        let canvasView: UIView = canvas.view
-        canvasView.alpha = 0
-        canvasView.isUserInteractionEnabled = false
-        canvasView.accessibilityElementsHidden = true
-        canvasView.translatesAutoresizingMaskIntoConstraints = false
-        host.view.insertSubview(canvasView, at: 0)
-        NSLayoutConstraint.activate([
-            // за правым краем: в окне (иначе SwiftUI не встроится), но не виден
-            canvasView.leadingAnchor.constraint(equalTo: host.view.trailingAnchor, constant: 100),
-            canvasView.topAnchor.constraint(equalTo: host.view.topAnchor),
-            canvasView.widthAnchor.constraint(equalToConstant: width)
-        ])
-        canvas.didMove(toParent: host)
-        self.canvas = canvas
-
-        host.overrideContentSizeCategory(Constants.smallCategory, forChild: canvas)
-        canvas.setContent(provider(canvas).loadView())
-
-        measure(generation: current) { [weak self] small in
-            guard let self, let host = self.host, let canvas = self.canvas else {
-                return
-            }
-            host.overrideContentSizeCategory(Constants.largeCategory, forChild: canvas)
-            self.measure(generation: current) { [weak self] large in
+        measure(provider: provider,
+                category: categories.lowerBound,
+                width: width,
+                generation: current) { [weak self] small in
+            self?.measure(provider: provider,
+                          category: categories.upperBound,
+                          width: width,
+                          generation: current) { large in
                 let scales = abs(small.width - large.width) > Constants.tolerance
                     || abs(small.height - large.height) > Constants.tolerance
-                self?.cancel()
                 completion(scales)
             }
         }
@@ -110,14 +91,51 @@ final class DynamicTypeProbe {
 
 private extension DynamicTypeProbe {
 
-    func measure(generation: Int, completion: @escaping (CGSize) -> Void) {
+    /// Создаёт экземпляр компонента под категорией, измеряет его и убирает
+    func measure(provider: @escaping PlaybookContainerProvider,
+                 category: UIContentSizeCategory,
+                 width: CGFloat,
+                 generation: Int,
+                 completion: @escaping (CGSize) -> Void) {
+        guard let host, host.isViewLoaded, self.generation == generation else {
+            return
+        }
+        let canvas = makeCanvas(in: host, width: width)
+        host.overrideContentSizeCategory(category, forChild: canvas)
+        UIContentSizeCategory.traits(host.traitCollection, with: category).performAsCurrent {
+            canvas.setContent(provider(canvas).loadView())
+        }
+
         DispatchQueue.main.asyncAfter(deadline: .now() + Constants.settleDelay) { [weak self] in
-            guard let self, self.generation == generation, let canvas = self.canvas else {
+            guard let self, self.generation == generation, self.canvas === canvas else {
                 return
             }
             canvas.view.superview?.layoutIfNeeded()
-            completion(canvas.contentSize)
+            let size = canvas.contentSize
+            Self.remove(canvas)
+            self.canvas = nil
+            completion(size)
         }
+    }
+
+    func makeCanvas(in host: UIViewController, width: CGFloat) -> PageCanvasController {
+        let canvas = PageCanvasController()
+        host.addChild(canvas)
+        let canvasView: UIView = canvas.view
+        canvasView.alpha = 0
+        canvasView.isUserInteractionEnabled = false
+        canvasView.accessibilityElementsHidden = true
+        canvasView.translatesAutoresizingMaskIntoConstraints = false
+        host.view.insertSubview(canvasView, at: 0)
+        NSLayoutConstraint.activate([
+            // за правым краем: в окне (иначе SwiftUI не встроится), но не виден
+            canvasView.leadingAnchor.constraint(equalTo: host.view.trailingAnchor, constant: 100),
+            canvasView.topAnchor.constraint(equalTo: host.view.topAnchor),
+            canvasView.widthAnchor.constraint(equalToConstant: width)
+        ])
+        canvas.didMove(toParent: host)
+        self.canvas = canvas
+        return canvas
     }
 
     static func remove(_ canvas: PageCanvasController?) {
