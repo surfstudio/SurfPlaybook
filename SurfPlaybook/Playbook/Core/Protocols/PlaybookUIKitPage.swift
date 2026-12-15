@@ -33,4 +33,14 @@ public protocol PlaybookUIKitPage {
     var name: String { get }
     /// ViewModel, отвечающая за заполнение контентом табличного экрана
     var viewModel: UIKitPageViewModel { get }
+    /// Теги страницы: показываются в списке UIKit-страниц, по ним работает фильтр. По умолчанию нет.
+    var tags: [PlaybookTag] { get }
+}
+
+public extension PlaybookUIKitPage {
+
+    var tags: [PlaybookTag] {
+        []
+    }
+
 }

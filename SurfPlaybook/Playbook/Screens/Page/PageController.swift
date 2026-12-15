@@ -190,7 +190,11 @@ private extension PageController {
         headerView.setPresetTitle(title)
         let presetTags = selectedIndex.map { page.presetTags(at: $0) } ?? []
         headerView.setTags((page.pageTags + presetTags).uniqued())
-        headerView.setDynamicTypeScales(dynamicTypeResults[selectedIndex ?? -1])
+        let range = Playbook.shared.dynamicTypeCheckRange
+        let small = range.lowerBound.playbookShortTitle
+        let large = range.upperBound.playbookShortTitle
+        let isFixed = dynamicTypeResults[selectedIndex ?? -1] == false
+        headerView.setDynamicTypeNote(isFixed ? StringsConfig.pageDynamicTypeFixed(small, large) : nil)
         canvasTopConstraint?.constant = headerView.isEmpty ? 0 : Constants.contentInset
     }
 
@@ -238,6 +242,8 @@ private extension PageController {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] category in
                 self?.applyContentSizeCategory(category)
+                // пересоздаём компонент: шрифты, прочитанные один раз при создании, иначе не обновятся
+                self?.showContent()
             }
             .store(in: &subscriptions)
         settings.$pageWidth
@@ -301,9 +307,13 @@ private extension PageController {
         view.addGestureRecognizer(tapGesture)
     }
 
+    /// Создаёт компонент под выбранным на панели размером шрифта: трейты холста переопределены,
+    /// а на время создания подменён и `UITraitCollection.current`
     func showContent() {
         let config = selectedIndex.map { page.presets[$0].config } ?? page.preferredConfig
-        canvasController.setContent(config(canvasController).loadView())
+        UIContentSizeCategory.traits(traitCollection, with: settings.contentSizeCategory).performAsCurrent {
+            canvasController.setContent(config(canvasController).loadView())
+        }
     }
 
     /// Проверка, меняется ли размер текущего пресета с Dynamic Type; результат — пометкой в шапке
@@ -314,7 +324,9 @@ private extension PageController {
         }
         let config = selectedIndex.map { page.presets[$0].config } ?? page.preferredConfig
         let width = scrollView.bounds.width > 0 ? scrollView.bounds.width : view.bounds.width
-        dynamicTypeProbe.check(provider: config, width: width) { [weak self] scales in
+        dynamicTypeProbe.check(provider: config,
+                               categories: Playbook.shared.dynamicTypeCheckRange,
+                               width: width) { [weak self] scales in
             guard let self else {
                 return
             }

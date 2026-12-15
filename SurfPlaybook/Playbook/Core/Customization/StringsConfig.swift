@@ -35,8 +35,11 @@ public enum StringsConfig {
     public static var pageToolsCustomWidth = L10n.Page.Tools.customWidth
     /// Подпись перед названием текущего пресета в шапке страницы
     public static var pagePresetCaption = L10n.Page.Header.preset
-    /// Пометка в шапке страницы: размер компонента не меняется с Dynamic Type
-    public static var pageDynamicTypeFixed = L10n.Page.DynamicType.fixed
+    /// Пометка в шапке страницы: размер компонента одинаковый при двух категориях Dynamic Type
+    /// (аргументы — короткие названия категорий, например «L» и «AX3»)
+    public static var pageDynamicTypeFixed: (_ small: String, _ large: String) -> String = {
+        L10n.Page.DynamicType.fixed($0, $1)
+    }
 
     public static var coloredBackgroundName = L10n.Settings.ColoredBackground.name
 

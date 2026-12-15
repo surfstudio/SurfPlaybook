@@ -22,6 +22,10 @@ final class PageHeaderView: UIView {
     private let descriptionLabel = UILabel()
     private let presetLabel = UILabel()
     private let dynamicTypeLabel = UILabel()
+    private let dynamicTypeIcon = NSTextAttachment(image: UIImage(
+        systemName: "textformat.size",
+        withConfiguration: UIImage.SymbolConfiguration(pointSize: 11, weight: .medium)
+    )?.withTintColor(Colors.Text.second, renderingMode: .alwaysOriginal) ?? UIImage())
 
     // MARK: - Properties
 
@@ -51,9 +55,15 @@ final class PageHeaderView: UIView {
         tagsStackView.isHidden = tags.isEmpty
     }
 
-    /// Результат проверки Dynamic Type: пометка показывается, только если размер не меняется
-    func setDynamicTypeScales(_ scales: Bool?) {
-        dynamicTypeLabel.isHidden = scales != false
+    /// Пометка проверки Dynamic Type, `nil` — скрыта
+    func setDynamicTypeNote(_ note: String?) {
+        dynamicTypeLabel.isHidden = note == nil
+        guard let note else {
+            return
+        }
+        let text = NSMutableAttributedString(attachment: dynamicTypeIcon)
+        text.append(NSAttributedString(string: " " + note))
+        dynamicTypeLabel.attributedText = text
     }
 
     /// Название текущего пресета, `nil` — строка пресета скрыта
@@ -110,13 +120,6 @@ private extension PageHeaderView {
         presetLabel.accessibilityIdentifier = "page.preset"
         stackView.addArrangedSubview(presetLabel)
 
-        let attachment = NSTextAttachment(image: UIImage(
-            systemName: "textformat.size",
-            withConfiguration: UIImage.SymbolConfiguration(pointSize: 11, weight: .medium)
-        )?.withTintColor(Colors.Text.second, renderingMode: .alwaysOriginal) ?? UIImage())
-        let text = NSMutableAttributedString(attachment: attachment)
-        text.append(NSAttributedString(string: " " + StringsConfig.pageDynamicTypeFixed))
-        dynamicTypeLabel.attributedText = text
         dynamicTypeLabel.font = .systemFont(ofSize: 12)
         dynamicTypeLabel.textColor = Colors.Text.second
         dynamicTypeLabel.numberOfLines = 0
