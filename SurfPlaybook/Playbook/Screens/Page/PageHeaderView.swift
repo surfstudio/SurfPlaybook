@@ -7,7 +7,8 @@
 
 import UIKit
 
-/// Шапка экрана страницы над компонентом: теги, описание страницы и текущий пресет.
+/// Шапка экрана страницы над компонентом: теги, описание страницы и подпись текущего пресета.
+/// Пресет переключается только кнопкой в навбаре.
 ///
 /// UIKit, а не SwiftUI: многострочное описание в `UIHostingController` с `intrinsicContentSize`
 /// получает высоту по идеальной (однострочной) ширине. Шапка не входит в холст,
@@ -19,13 +20,10 @@ final class PageHeaderView: UIView {
     private let stackView = UIStackView()
     private let tagsStackView = UIStackView()
     private let descriptionLabel = UILabel()
-    private let presetButton = UIButton(type: .system)
+    private let presetLabel = UILabel()
     private let dynamicTypeLabel = UILabel()
 
     // MARK: - Properties
-
-    /// Тап по названию текущего пресета
-    var onPresetTap: (() -> Void)?
 
     /// Есть ли в шапке что показывать
     var isEmpty: Bool {
@@ -60,12 +58,20 @@ final class PageHeaderView: UIView {
 
     /// Название текущего пресета, `nil` — строка пресета скрыта
     func setPresetTitle(_ title: String?) {
-        presetButton.isHidden = title == nil
-        var configuration = presetButton.configuration
-        configuration?.attributedTitle = title.map {
-            AttributedString($0, attributes: .init([.font: UIFont.systemFont(ofSize: 15, weight: .semibold)]))
+        presetLabel.isHidden = title == nil
+        guard let title else {
+            presetLabel.attributedText = nil
+            return
         }
-        presetButton.configuration = configuration
+        let text = NSMutableAttributedString(
+            string: StringsConfig.pagePresetCaption + " ",
+            attributes: [.font: UIFont.systemFont(ofSize: 14), .foregroundColor: Colors.Text.second]
+        )
+        text.append(NSAttributedString(
+            string: title,
+            attributes: [.font: UIFont.systemFont(ofSize: 14, weight: .semibold), .foregroundColor: Colors.Text.main]
+        ))
+        presetLabel.attributedText = text
     }
 
 }
@@ -99,18 +105,10 @@ private extension PageHeaderView {
         descriptionLabel.textColor = Colors.Text.second
         stackView.addArrangedSubview(descriptionLabel)
 
-        var configuration = UIButton.Configuration.plain()
-        configuration.image = UIImage(systemName: "chevron.up.chevron.down",
-                                      withConfiguration: UIImage.SymbolConfiguration(pointSize: 12, weight: .semibold))
-        configuration.imagePlacement = .trailing
-        configuration.imagePadding = 4
-        configuration.contentInsets = .zero
-        configuration.baseForegroundColor = Colors.Main.active
-        presetButton.configuration = configuration
-        presetButton.isHidden = true
-        presetButton.accessibilityIdentifier = "page.preset"
-        presetButton.addAction(UIAction { [weak self] _ in self?.onPresetTap?() }, for: .touchUpInside)
-        stackView.addArrangedSubview(presetButton)
+        presetLabel.numberOfLines = 0
+        presetLabel.isHidden = true
+        presetLabel.accessibilityIdentifier = "page.preset"
+        stackView.addArrangedSubview(presetLabel)
 
         let attachment = NSTextAttachment(image: UIImage(
             systemName: "textformat.size",

@@ -20,6 +20,7 @@
 
 "Page.Tools.systemSize" = "Системный";
 "Page.Tools.autoWidth" = "Авто";
+"Page.Header.preset" = "Пресет:";
 "Page.DynamicType.fixed" = "Размер не меняется при Dynamic Type";
 "Page.Tools.customWidth" = "Своя";
 
