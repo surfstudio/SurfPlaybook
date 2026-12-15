@@ -37,6 +37,10 @@ internal enum L10n {
     }
   }
   internal enum Page {
+    internal enum DynamicType {
+      /// Размер не меняется при Dynamic Type
+      internal static let fixed = L10n.tr("Localizable", "Page.DynamicType.fixed", fallback: "Размер не меняется при Dynamic Type")
+    }
     internal enum Tools {
       /// Авто
       internal static let autoWidth = L10n.tr("Localizable", "Page.Tools.autoWidth", fallback: "Авто")

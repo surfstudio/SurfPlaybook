@@ -56,6 +56,8 @@ public extension PlaybookTag {
     static let swiftUI = PlaybookTag("SwiftUI", color: .systemOrange)
     static let new = PlaybookTag("New", color: .systemGreen)
     static let deprecated = PlaybookTag("Deprecated", color: .systemRed)
+    /// Ячейка таблицы или коллекции; ставится автоматически пресетам `tableCell:` / `collectionCell:`
+    static let cell = PlaybookTag("Cell", color: .systemIndigo)
 
 }
 

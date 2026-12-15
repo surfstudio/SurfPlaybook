@@ -23,7 +23,7 @@ import SwiftUI
 ///
 /// Во всех вариантах можно передать `tags:` — теги отдельного пресета (например, `[.new]` для нового стиля).
 /// Варианты `swiftUI:` и `view:` / `tableCell:` / `collectionCell:` дополнительно получают автотег
-/// `.swiftUI` / `.uiKit` (см. `Playbook.automaticFrameworkTags`), `container:` — нет.
+/// `.swiftUI` / `.uiKit` (см. `Playbook.automaticFrameworkTags`), ячейки — ещё и `.cell`; `container:` — нет.
 public struct PlaybookPreset: StringRepresentable, PlaybookTagged {
 
     // MARK: - Properties
@@ -83,7 +83,7 @@ public struct PlaybookPreset: StringRepresentable, PlaybookTagged {
                                          registerType: CellRegisterType = .nib,
                                          heightResolver: TableViewCellContainer<Cell>.HeightResolver? = nil,
                                          configure: @escaping TableViewCellContainer<Cell>.CellConfigurator) {
-        self.init(title, tags: tags, automaticTags: [.uiKit], provider: { _ in
+        self.init(title, tags: tags, automaticTags: [.uiKit, .cell], provider: { _ in
             TableViewCellContainer<Cell>(width: width,
                                          registerType: registerType,
                                          configureCell: configure,
@@ -101,7 +101,7 @@ public struct PlaybookPreset: StringRepresentable, PlaybookTagged {
                                               width: CGFloat? = nil,
                                               registerType: CellRegisterType = .nib,
                                               configure: @escaping CollectionViewCellContainer<Cell>.CellConfigurator) {
-        self.init(title, tags: tags, automaticTags: [.uiKit], provider: { _ in
+        self.init(title, tags: tags, automaticTags: [.uiKit, .cell], provider: { _ in
             CollectionViewCellContainer<Cell>(itemSize: itemSize,
                                               containerHeight: containerHeight,
                                               width: width,

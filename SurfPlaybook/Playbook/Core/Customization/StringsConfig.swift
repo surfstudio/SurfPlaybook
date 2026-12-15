@@ -33,6 +33,8 @@ public enum StringsConfig {
     public static var pageToolsAutoWidth = L10n.Page.Tools.autoWidth
     /// Произвольная ширина холста на панели экрана страницы
     public static var pageToolsCustomWidth = L10n.Page.Tools.customWidth
+    /// Пометка в шапке страницы: размер компонента не меняется с Dynamic Type
+    public static var pageDynamicTypeFixed = L10n.Page.DynamicType.fixed
 
     public static var coloredBackgroundName = L10n.Settings.ColoredBackground.name
 

@@ -82,12 +82,37 @@ final class PageCanvasController: UIViewController {
         ])
     }
 
+    /// Размер компонента на холсте
+    var contentSize: CGSize {
+        contentView?.bounds.size ?? .zero
+    }
+
     /// Находится ли касание внутри компонента
     func containsContent(_ view: UIView?) -> Bool {
         guard let contentView, let view else {
             return false
         }
         return view.isDescendant(of: contentView)
+    }
+
+}
+
+// MARK: - Content size category override
+
+extension UIViewController {
+
+    /// Переопределяет размер шрифта для дочернего контроллера, `nil` — снимает переопределение
+    func overrideContentSizeCategory(_ category: UIContentSizeCategory?, forChild child: UIViewController) {
+        if #available(iOS 17.0, *) {
+            if let category {
+                child.traitOverrides.preferredContentSizeCategory = category
+            } else {
+                child.traitOverrides.remove(UITraitPreferredContentSizeCategory.self)
+            }
+        } else {
+            setOverrideTraitCollection(category.map { UITraitCollection(preferredContentSizeCategory: $0) },
+                                       forChild: child)
+        }
     }
 
 }

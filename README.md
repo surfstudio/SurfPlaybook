@@ -242,7 +242,7 @@ enum ButtonPreset: String, CaseIterable, StringRepresentable, PlaybookTagged {
 
 - готовые теги: `.uiKit`, `.swiftUI`, `.new`, `.deprecated`; свой — строкой или `PlaybookTag("Beta", color: .systemPurple)`;
 - **автотеги**: пресеты и страницы, созданные через `swiftUI:`, получают `.swiftUI`, через `view:` / `tableCell:` /
-  `collectionCell:` — `.uiKit`. Пресеты `container:` и страницы старого API (`config:`) автотег не получают — пометьте вручную.
+  `collectionCell:` — `.uiKit`, ячейки дополнительно — `.cell`. Пресеты `container:` и страницы старого API (`config:`) автотег не получают — пометьте вручную.
   Тег отражает обёртку: UIView с `UIHostingController` внутри будет UIKit, `UIViewRepresentable` в `swiftUI:` — SwiftUI.
   На карточке автотеги идут после ручных. Отключить: `Playbook.shared.automaticFrameworkTags = false` до `start`/`show`;
 - теги сравниваются по названию;
@@ -261,6 +261,10 @@ enum ButtonPreset: String, CaseIterable, StringRepresentable, PlaybookTagged {
   - **ширина холста** — по экрану, 320 / 375 / 393 / 430 или своя (280…1024pt), с пунктирной рамкой.
     По ней тянутся `.fillWidth` и ячейки без `width`.
   - Настройки действуют на все страницы до перезапуска приложения.
+- **Проверка Dynamic Type**: при открытии страницы и смене пресета компонент измеряется при размере шрифта L и AX3
+  (в отдельном невидимом экземпляре). Если размер не меняется, в шапке появляется пометка «Размер не меняется
+  при Dynamic Type». Это подсказка, а не ошибка: так же отмечаются компоненты без текста и с фиксированным размером.
+  Если создание компонента имеет побочные эффекты, отключите: `Playbook.shared.checksDynamicType = false`.
 - В замыкание `config` / `container:` передаётся контроллер холста (дочерний для экрана страницы).
 
 ### Декларативное описание flow-координаторов
