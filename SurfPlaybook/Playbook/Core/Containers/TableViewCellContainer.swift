@@ -32,7 +32,9 @@ public class TableViewCellContainer<Cell: PlaybookTableCell>: UIView, TableAdapt
 
     private let tableView = PlaybookTableView()
     private let configureCell: CellConfigurator
-    private let width: CGFloat
+    /// Ширина ячейки, `nil` — по ширине холста экрана страницы
+    private let width: CGFloat?
+    private lazy var fillWidthBinding = FillWidthBinding(view: self)
     private let heightResolver: ((CGFloat) -> CGFloat)?
 
     // MARK: - Initialization
@@ -40,7 +42,8 @@ public class TableViewCellContainer<Cell: PlaybookTableCell>: UIView, TableAdapt
     /// Создание контейнера для ячеек внутри плейбука.
     ///
     /// - Parameters:
-    ///   - width: Ширина ячейки
+    ///   - width: Ширина ячейки. При `nil` ячейка растягивается на ширину холста экрана страницы
+    ///     (в том числе на симулируемую ширину), а для снимка превью — на ширину экрана.
     ///   - registerType: Тип регистрации ячейки `CellRegisterType`
     ///   - configureCell: Замыкание, которое вызывается в методе `tableView:cellForRowAt:`,
     ///     позволяет сконфигурировать контент ячейки.
@@ -48,7 +51,7 @@ public class TableViewCellContainer<Cell: PlaybookTableCell>: UIView, TableAdapt
     ///     позволяет расчитать и вернуть высоту ячейки.
     ///     В случае передачи `nil` используется `UITableView.automaticDimension`.
     ///     По-умолчанию равно `nil`.
-    public init(width: CGFloat,
+    public init(width: CGFloat? = nil,
                 registerType: CellRegisterType = .nib,
                 configureCell: @escaping CellConfigurator,
                 heightResolver: HeightResolver? = nil) {
@@ -74,6 +77,15 @@ public class TableViewCellContainer<Cell: PlaybookTableCell>: UIView, TableAdapt
 
     required init?(coder aDecoder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    // MARK: - UIView
+
+    public override func didMoveToSuperview() {
+        super.didMoveToSuperview()
+        if width == nil {
+            fillWidthBinding.update()
+        }
     }
 
     // MARK: - UITableViewDataSource
@@ -112,9 +124,13 @@ extension TableViewCellContainer: PlaybookContainer {
             tableView.bottomAnchor.constraint(equalTo: bottomAnchor),
             tableView.leadingAnchor.constraint(equalTo: leadingAnchor),
             tableView.trailingAnchor.constraint(equalTo: trailingAnchor),
-            widthAnchor.constraint(equalToConstant: width),
             heightAnchor.constraint(greaterThanOrEqualToConstant: 1.0)
         ])
+        if let width {
+            widthAnchor.constraint(equalToConstant: width).isActive = true
+        } else {
+            fillWidthBinding.update()
+        }
 
         return self
     }

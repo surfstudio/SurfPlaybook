@@ -56,9 +56,10 @@ public struct PlaybookPreset: StringRepresentable {
     }
 
     /// Пресет для `UITableViewCell`. Ячейка оборачивается в `TableViewCellContainer`.
+    /// При `width == nil` ячейка растягивается на ширину холста экрана страницы.
     public init<Cell: PlaybookTableCell>(_ title: String,
                                          tableCell: Cell.Type,
-                                         width: CGFloat = UIScreen.main.bounds.width,
+                                         width: CGFloat? = nil,
                                          registerType: CellRegisterType = .nib,
                                          heightResolver: TableViewCellContainer<Cell>.HeightResolver? = nil,
                                          configure: @escaping TableViewCellContainer<Cell>.CellConfigurator) {
@@ -71,15 +72,18 @@ public struct PlaybookPreset: StringRepresentable {
     }
 
     /// Пресет для `UICollectionViewCell`. Ячейка оборачивается в `CollectionViewCellContainer`.
+    /// При `width == nil` контейнер растягивается на ширину холста экрана страницы.
     public init<Cell: PlaybookCollectionCell>(_ title: String,
                                               collectionCell: Cell.Type,
                                               itemSize: NSCollectionLayoutSize,
                                               containerHeight: CGFloat,
+                                              width: CGFloat? = nil,
                                               registerType: CellRegisterType = .nib,
                                               configure: @escaping CollectionViewCellContainer<Cell>.CellConfigurator) {
         self.init(title, container: { _ in
             CollectionViewCellContainer<Cell>(itemSize: itemSize,
                                               containerHeight: containerHeight,
+                                              width: width,
                                               registerType: registerType,
                                               configureCell: configure)
         })

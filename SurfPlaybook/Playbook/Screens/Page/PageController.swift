@@ -13,7 +13,7 @@ import UIKit
 ///
 /// Остаётся UIKit-контроллером. Компонент встраивается в холст `PageCanvasController`
 /// внутри `UIScrollView`: высокие и широкие компоненты прокручиваются, узкие центрируются.
-/// Выбор пресета — SwiftUI-шит `PresetPickerView`.
+/// Внизу — панель `PageToolsPanel` (размер шрифта и ширина холста), выбор пресета — SwiftUI-шит `PresetPickerView`.
 final class PageController: UIViewController, PlaybookOwnScreen {
 
     // MARK: - Constants
@@ -28,7 +28,7 @@ final class PageController: UIViewController, PlaybookOwnScreen {
     private let settings: PlaybookSettingsStore
     /// Индекс выбранного пресета в `page.presets`, `nil` — пресетов нет
     private var selectedIndex: Int?
-    private var settingsSubscription: AnyCancellable?
+    private var subscriptions = Set<AnyCancellable>()
 
     private let scrollView = UIScrollView()
     /// Документ scroll view: не уже экрана, расширяется под широкий холст
@@ -36,6 +36,8 @@ final class PageController: UIViewController, PlaybookOwnScreen {
     private let canvasController = PageCanvasController()
     /// Целевая ширина холста; приоритет ниже required, чтобы компонент с жёсткой шириной мог расширить холст
     private var canvasWidthConstraint: NSLayoutConstraint?
+    private var didInitialCentering = false
+    private lazy var toolsController = UIHostingController(rootView: PageToolsPanel(settings: settings))
 
     // MARK: - Initialization
 
@@ -65,16 +67,24 @@ final class PageController: UIViewController, PlaybookOwnScreen {
         super.viewDidLoad()
         configureNavigationBar()
         configureScrollView()
+        configureToolsPanel()
         configureGesture()
         showContent()
-        settingsSubscription = settings.$isColoredBackground.sink { [weak self] isColored in
-            self?.view.backgroundColor = isColored ? Colors.Main.coloredBackground : Colors.Main.background
-        }
+        subscribeToSettings()
     }
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         navigationController?.setNavigationBarHidden(false, animated: true)
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        // ширина могла остаться широкой с прошлой страницы — при первом лейауте показываем середину холста
+        if !didInitialCentering, scrollView.bounds.width > 0 {
+            didInitialCentering = true
+            scrollView.contentOffset.x = max(0, (scrollView.contentSize.width - scrollView.bounds.width) / 2)
+        }
     }
 
 }
@@ -84,7 +94,10 @@ final class PageController: UIViewController, PlaybookOwnScreen {
 extension PageController: UIGestureRecognizerDelegate {
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
-        !canvasController.containsContent(touch.view)
+        guard let touchView = touch.view else {
+            return true
+        }
+        return !canvasController.containsContent(touchView) && !touchView.isDescendant(of: toolsController.view)
     }
 
 }
@@ -119,9 +132,6 @@ private extension PageController {
 
         let content = scrollView.contentLayoutGuide
         let frame = scrollView.frameLayoutGuide
-        let canvasWidth = canvas.widthAnchor.constraint(equalTo: frame.widthAnchor)
-        canvasWidth.priority = .required - 1
-        canvasWidthConstraint = canvasWidth
         let documentWidth = documentView.widthAnchor.constraint(equalTo: frame.widthAnchor)
         documentWidth.priority = .defaultLow
         // при открытой клавиатуре scroll view заканчивается над ней
@@ -145,9 +155,111 @@ private extension PageController {
             canvas.topAnchor.constraint(equalTo: documentView.topAnchor, constant: Constants.contentInset),
             canvas.bottomAnchor.constraint(equalTo: documentView.bottomAnchor, constant: -Constants.contentInset),
             canvas.centerXAnchor.constraint(equalTo: documentView.centerXAnchor),
-            canvas.leadingAnchor.constraint(greaterThanOrEqualTo: documentView.leadingAnchor),
-            canvasWidth
+            canvas.leadingAnchor.constraint(greaterThanOrEqualTo: documentView.leadingAnchor)
         ])
+        applyWidth(.auto)
+    }
+
+    func configureToolsPanel() {
+        addChild(toolsController)
+        let panel: UIView = toolsController.view
+        panel.backgroundColor = Colors.Main.background
+        toolsController.sizingOptions = [.intrinsicContentSize]
+        // фон панели продолжается под индикатором home
+        let panelBackground = UIView()
+        panelBackground.backgroundColor = Colors.Main.background
+
+        [panel, panelBackground].forEach {
+            $0.translatesAutoresizingMaskIntoConstraints = false
+            view.addSubview($0)
+        }
+        view.bringSubviewToFront(panel)
+        toolsController.didMove(toParent: self)
+
+        NSLayoutConstraint.activate([
+            panel.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            panel.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            panel.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
+            panelBackground.topAnchor.constraint(equalTo: panel.topAnchor),
+            panelBackground.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            panelBackground.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            panelBackground.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            scrollView.bottomAnchor.constraint(lessThanOrEqualTo: panel.topAnchor)
+        ])
+    }
+
+    func subscribeToSettings() {
+        settings.$isColoredBackground
+            .sink { [weak self] isColored in
+                self?.view.backgroundColor = isColored ? Colors.Main.coloredBackground : Colors.Main.background
+            }
+            .store(in: &subscriptions)
+        settings.$contentSizeCategory
+            .removeDuplicates()
+            .sink { [weak self] category in
+                self?.applyContentSizeCategory(category)
+            }
+            .store(in: &subscriptions)
+        settings.$pageWidth
+            .removeDuplicates()
+            .sink { [weak self] option in
+                self?.applyWidth(option)
+            }
+            .store(in: &subscriptions)
+        // состав панели меняется: hosting-контроллер не всегда сам перелейаутит родителя
+        Publishers.CombineLatest(settings.$isPageToolsExpanded, settings.$pageWidth.map(\.isCustom))
+            .removeDuplicates { $0 == $1 }
+            .dropFirst()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                self?.relayoutToolsPanel()
+            }
+            .store(in: &subscriptions)
+    }
+
+    func relayoutToolsPanel() {
+        toolsController.view.invalidateIntrinsicContentSize()
+        UIView.animate(withDuration: AnimationTime.small) {
+            self.view.layoutIfNeeded()
+        }
+    }
+
+    /// Переопределяет размер шрифта только для холста: навбар и панель остаются в системном размере
+    func applyContentSizeCategory(_ category: UIContentSizeCategory?) {
+        if #available(iOS 17.0, *) {
+            if let category {
+                canvasController.traitOverrides.preferredContentSizeCategory = category
+            } else {
+                canvasController.traitOverrides.remove(UITraitPreferredContentSizeCategory.self)
+            }
+        } else {
+            setOverrideTraitCollection(category.map { UITraitCollection(preferredContentSizeCategory: $0) },
+                                       forChild: canvasController)
+        }
+    }
+
+    /// Ширина холста: по экрану или фиксированная (тогда с пунктирной рамкой).
+    /// Компонент не пересоздаётся — меняются только констрейнты.
+    func applyWidth(_ option: PageWidthOption) {
+        let canvas: UIView = canvasController.view
+        canvasWidthConstraint?.isActive = false
+        let constraint = option.width.map { canvas.widthAnchor.constraint(equalToConstant: $0) }
+            ?? canvas.widthAnchor.constraint(equalTo: scrollView.frameLayoutGuide.widthAnchor)
+        // ниже required: компонент с жёсткой шириной больше холста расширяет его
+        constraint.priority = .required - 1
+        constraint.isActive = true
+        canvasWidthConstraint = constraint
+        canvasController.showsFrame = option.width != nil
+        centerHorizontally()
+    }
+
+    /// Холст шире экрана: показываем его середину, где лежит компонент
+    func centerHorizontally() {
+        guard didInitialCentering else {
+            return
+        }
+        view.layoutIfNeeded()
+        scrollView.contentOffset.x = max(0, (scrollView.contentSize.width - scrollView.bounds.width) / 2)
     }
 
     func configureGesture() {
