@@ -36,6 +36,26 @@ internal enum L10n {
       internal static let title = L10n.tr("Localizable", "Main.ShowAll.title", fallback: "Все")
     }
   }
+  internal enum Page {
+    internal enum DynamicType {
+      /// Размер одинаковый при %@ и %@
+      internal static func fixed(_ p1: Any, _ p2: Any) -> String {
+        return L10n.tr("Localizable", "Page.DynamicType.fixed", String(describing: p1), String(describing: p2), fallback: "Размер одинаковый при %@ и %@")
+      }
+    }
+    internal enum Header {
+      /// Пресет:
+      internal static let preset = L10n.tr("Localizable", "Page.Header.preset", fallback: "Пресет:")
+    }
+    internal enum Tools {
+      /// Авто
+      internal static let autoWidth = L10n.tr("Localizable", "Page.Tools.autoWidth", fallback: "Авто")
+      /// Своя
+      internal static let customWidth = L10n.tr("Localizable", "Page.Tools.customWidth", fallback: "Своя")
+      /// Системный
+      internal static let systemSize = L10n.tr("Localizable", "Page.Tools.systemSize", fallback: "Системный")
+    }
+  }
   internal enum Settings {
     internal enum ColoredBackground {
       /// Цветной бэкграунд

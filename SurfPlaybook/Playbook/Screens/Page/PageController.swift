@@ -11,15 +11,15 @@ import UIKit
 
 /// Экран страницы компонента.
 ///
-/// Остаётся UIKit-контроллером: контейнеры (`ViewContainer`, `SUIViewContainer`, ячейки)
-/// встраиваются в его `view`, а `SUIViewContainer` находит его как родителя по responder chain.
-/// Выбор пресета — SwiftUI-шит `PresetPickerView`.
+/// Остаётся UIKit-контроллером. Компонент встраивается в холст `PageCanvasController`
+/// внутри `UIScrollView`: высокие и широкие компоненты прокручиваются, узкие центрируются.
+/// Внизу — панель `PageToolsPanel` (размер шрифта и ширина холста), выбор пресета — SwiftUI-шит `PresetPickerView`.
 final class PageController: UIViewController, PlaybookOwnScreen {
 
     // MARK: - Constants
 
     private enum Constants {
-        static let contentTopInset: CGFloat = 50
+        static let contentInset: CGFloat = 16
     }
 
     // MARK: - Private Properties
@@ -28,8 +28,22 @@ final class PageController: UIViewController, PlaybookOwnScreen {
     private let settings: PlaybookSettingsStore
     /// Индекс выбранного пресета в `page.presets`, `nil` — пресетов нет
     private var selectedIndex: Int?
-    private var contentView: UIView?
-    private var settingsSubscription: AnyCancellable?
+    private var subscriptions = Set<AnyCancellable>()
+
+    private let scrollView = UIScrollView()
+    /// Документ scroll view: не уже экрана, расширяется под широкий холст
+    private let documentView = UIView()
+    private let canvasController = PageCanvasController()
+    private lazy var headerView = PageHeaderView(description: page.description)
+    /// Целевая ширина холста; приоритет ниже required, чтобы компонент с жёсткой шириной мог расширить холст
+    private var canvasWidthConstraint: NSLayoutConstraint?
+    /// Отступ холста от шапки: без шапки — ноль
+    private var canvasTopConstraint: NSLayoutConstraint?
+    private var didInitialCentering = false
+    private lazy var dynamicTypeProbe = DynamicTypeProbe(host: self)
+    /// Результаты проверки Dynamic Type по индексу пресета (`-1` — страница без пресетов)
+    private var dynamicTypeResults: [Int: Bool] = [:]
+    private lazy var toolsController = UIHostingController(rootView: PageToolsPanel(settings: settings))
 
     // MARK: - Initialization
 
@@ -58,16 +72,35 @@ final class PageController: UIViewController, PlaybookOwnScreen {
     override func viewDidLoad() {
         super.viewDidLoad()
         configureNavigationBar()
+        configureScrollView()
+        configureToolsPanel()
         configureGesture()
         showContent()
-        settingsSubscription = settings.$isColoredBackground.sink { [weak self] isColored in
-            self?.view.backgroundColor = isColored ? Colors.Main.coloredBackground : Colors.Main.background
-        }
+        subscribeToSettings()
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        checkDynamicType()
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        dynamicTypeProbe.cancel()
     }
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         navigationController?.setNavigationBarHidden(false, animated: true)
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        // ширина могла остаться широкой с прошлой страницы — при первом лейауте показываем середину холста
+        if !didInitialCentering, scrollView.bounds.width > 0 {
+            didInitialCentering = true
+            scrollView.contentOffset.x = max(0, (scrollView.contentSize.width - scrollView.bounds.width) / 2)
+        }
     }
 
 }
@@ -77,10 +110,10 @@ final class PageController: UIViewController, PlaybookOwnScreen {
 extension PageController: UIGestureRecognizerDelegate {
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
-        guard let content = contentView else {
+        guard let touchView = touch.view else {
             return true
         }
-        return !(touch.view?.isDescendant(of: content) ?? true)
+        return !canvasController.containsContent(touchView) && !touchView.isDescendant(of: toolsController.view)
     }
 
 }
@@ -98,28 +131,214 @@ private extension PageController {
         addRightBarButtons([presetsItem, themeToggleBarItem].compactMap { $0 })
     }
 
+    func configureScrollView() {
+        scrollView.alwaysBounceVertical = true
+        scrollView.keyboardDismissMode = .interactive
+        scrollView.backgroundColor = .clear
+        documentView.backgroundColor = .clear
+
+        addChild(canvasController)
+        let canvas: UIView = canvasController.view
+
+        [scrollView, documentView, headerView, canvas].forEach { $0.translatesAutoresizingMaskIntoConstraints = false }
+        view.addSubview(scrollView)
+        scrollView.addSubview(documentView)
+        documentView.addSubview(headerView)
+        documentView.addSubview(canvas)
+        canvasController.didMove(toParent: self)
+
+        let content = scrollView.contentLayoutGuide
+        let frame = scrollView.frameLayoutGuide
+        let documentWidth = documentView.widthAnchor.constraint(equalTo: frame.widthAnchor)
+        documentWidth.priority = .defaultLow
+        // при открытой клавиатуре scroll view заканчивается над ней
+        let scrollBottom = scrollView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+        scrollBottom.priority = .defaultHigh
+
+        NSLayoutConstraint.activate([
+            scrollView.topAnchor.constraint(equalTo: view.topAnchor),
+            scrollView.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
+            scrollView.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
+            scrollView.bottomAnchor.constraint(lessThanOrEqualTo: view.keyboardLayoutGuide.topAnchor),
+            scrollBottom,
+
+            documentView.topAnchor.constraint(equalTo: content.topAnchor),
+            documentView.bottomAnchor.constraint(equalTo: content.bottomAnchor),
+            documentView.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+            documentView.trailingAnchor.constraint(equalTo: content.trailingAnchor),
+            documentView.widthAnchor.constraint(greaterThanOrEqualTo: frame.widthAnchor),
+            documentWidth,
+
+            // шапка всегда по ширине экрана и не уезжает при горизонтальном скролле широкого холста
+            headerView.topAnchor.constraint(equalTo: documentView.topAnchor, constant: Constants.contentInset),
+            headerView.leadingAnchor.constraint(equalTo: frame.leadingAnchor),
+            headerView.widthAnchor.constraint(equalTo: frame.widthAnchor),
+
+            canvas.bottomAnchor.constraint(equalTo: documentView.bottomAnchor, constant: -Constants.contentInset),
+            canvas.centerXAnchor.constraint(equalTo: documentView.centerXAnchor),
+            canvas.leadingAnchor.constraint(greaterThanOrEqualTo: documentView.leadingAnchor)
+        ])
+        let canvasTop = canvas.topAnchor.constraint(equalTo: headerView.bottomAnchor)
+        canvasTop.isActive = true
+        canvasTopConstraint = canvasTop
+        updateHeader()
+    }
+
+    /// Теги и название текущего пресета в шапке; название — только если есть из чего выбирать
+    func updateHeader() {
+        let title = page.presets.count > 1 ? selectedIndex.map { page.presets[$0].preset.title } : nil
+        headerView.setPresetTitle(title)
+        let presetTags = selectedIndex.map { page.presetTags(at: $0) } ?? []
+        headerView.setTags((page.pageTags + presetTags).uniqued())
+        let range = Playbook.shared.dynamicTypeCheckRange
+        let small = range.lowerBound.playbookShortTitle
+        let large = range.upperBound.playbookShortTitle
+        let isFixed = dynamicTypeResults[selectedIndex ?? -1] == false
+        headerView.setDynamicTypeNote(isFixed ? StringsConfig.pageDynamicTypeFixed(small, large) : nil)
+        canvasTopConstraint?.constant = headerView.isEmpty ? 0 : Constants.contentInset
+    }
+
+    func configureToolsPanel() {
+        addChild(toolsController)
+        let panel: UIView = toolsController.view
+        panel.backgroundColor = Colors.Main.background
+        toolsController.sizingOptions = [.intrinsicContentSize]
+        // фон панели продолжается под индикатором home
+        let panelBackground = UIView()
+        panelBackground.backgroundColor = Colors.Main.background
+
+        [panel, panelBackground].forEach {
+            $0.translatesAutoresizingMaskIntoConstraints = false
+            view.addSubview($0)
+        }
+        view.bringSubviewToFront(panel)
+        toolsController.didMove(toParent: self)
+
+        NSLayoutConstraint.activate([
+            panel.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            panel.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            panel.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
+            panelBackground.topAnchor.constraint(equalTo: panel.topAnchor),
+            panelBackground.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            panelBackground.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            panelBackground.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            scrollView.bottomAnchor.constraint(lessThanOrEqualTo: panel.topAnchor)
+        ])
+    }
+
+    func subscribeToSettings() {
+        settings.$isColoredBackground
+            .sink { [weak self] isColored in
+                self?.view.backgroundColor = isColored ? Colors.Main.coloredBackground : Colors.Main.background
+            }
+            .store(in: &subscriptions)
+        // текущие значения применяем сразу, изменения — на следующем цикле: `@Published` шлёт значение
+        // в willSet, и синхронный лейаут внутри перерисовал бы панель со старым значением
+        applyContentSizeCategory(settings.contentSizeCategory)
+        applyWidth(settings.pageWidth)
+        settings.$contentSizeCategory
+            .removeDuplicates()
+            .dropFirst()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] category in
+                self?.applyContentSizeCategory(category)
+                // пересоздаём компонент: шрифты, прочитанные один раз при создании, иначе не обновятся
+                self?.showContent()
+            }
+            .store(in: &subscriptions)
+        settings.$pageWidth
+            .removeDuplicates()
+            .dropFirst()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] option in
+                self?.applyWidth(option)
+            }
+            .store(in: &subscriptions)
+        // состав панели меняется: hosting-контроллер не всегда сам перелейаутит родителя
+        Publishers.CombineLatest(settings.$isPageToolsExpanded, settings.$pageWidth.map(\.isCustom))
+            .removeDuplicates { $0 == $1 }
+            .dropFirst()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                self?.relayoutToolsPanel()
+            }
+            .store(in: &subscriptions)
+    }
+
+    func relayoutToolsPanel() {
+        toolsController.view.invalidateIntrinsicContentSize()
+        UIView.animate(withDuration: AnimationTime.small) {
+            self.view.layoutIfNeeded()
+        }
+    }
+
+    /// Переопределяет размер шрифта только для холста: навбар и панель остаются в системном размере
+    func applyContentSizeCategory(_ category: UIContentSizeCategory?) {
+        overrideContentSizeCategory(category, forChild: canvasController)
+    }
+
+    /// Ширина холста: по экрану или фиксированная (тогда с пунктирной рамкой).
+    /// Компонент не пересоздаётся — меняются только констрейнты.
+    func applyWidth(_ option: PageWidthOption) {
+        let canvas: UIView = canvasController.view
+        canvasWidthConstraint?.isActive = false
+        let constraint = option.width.map { canvas.widthAnchor.constraint(equalToConstant: $0) }
+            ?? canvas.widthAnchor.constraint(equalTo: scrollView.frameLayoutGuide.widthAnchor)
+        // ниже required: компонент с жёсткой шириной больше холста расширяет его
+        constraint.priority = .required - 1
+        constraint.isActive = true
+        canvasWidthConstraint = constraint
+        canvasController.showsFrame = option.width != nil
+        centerHorizontally()
+    }
+
+    /// Холст шире экрана: показываем его середину, где лежит компонент
+    func centerHorizontally() {
+        guard didInitialCentering else {
+            return
+        }
+        view.layoutIfNeeded()
+        scrollView.contentOffset.x = max(0, (scrollView.contentSize.width - scrollView.bounds.width) / 2)
+    }
+
     func configureGesture() {
         let tapGesture = UITapGestureRecognizer(target: self, action: #selector(tapOnView))
         tapGesture.delegate = self
         view.addGestureRecognizer(tapGesture)
     }
 
+    /// Создаёт компонент под выбранным на панели размером шрифта: трейты холста переопределены,
+    /// а на время создания подменён и `UITraitCollection.current`
     func showContent() {
         let config = selectedIndex.map { page.presets[$0].config } ?? page.preferredConfig
-        setContent(config(self).loadView())
+        UIContentSizeCategory.traits(traitCollection, with: settings.contentSizeCategory).performAsCurrent {
+            canvasController.setContent(config(canvasController).loadView())
+        }
     }
 
-    func setContent(_ newContentView: UIView) {
-        contentView?.removeFromSuperview()
-        contentView = newContentView
-        view.addSubview(newContentView)
-
-        // ширину для `.fillWidth` задаёт сам `ViewContainer` по safeArea супервью
-        NSLayoutConstraint.activate([
-            newContentView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor,
-                                                constant: Constants.contentTopInset),
-            newContentView.centerXAnchor.constraint(equalTo: view.centerXAnchor)
-        ])
+    /// Проверка, меняется ли размер текущего пресета с Dynamic Type; результат — пометкой в шапке
+    func checkDynamicType() {
+        let key = selectedIndex ?? -1
+        guard Playbook.shared.checksDynamicType, view.window != nil, dynamicTypeResults[key] == nil else {
+            return
+        }
+        let config = selectedIndex.map { page.presets[$0].config } ?? page.preferredConfig
+        let width = scrollView.bounds.width > 0 ? scrollView.bounds.width : view.bounds.width
+        dynamicTypeProbe.check(provider: config,
+                               categories: Playbook.shared.dynamicTypeCheckRange,
+                               width: width) { [weak self] scales in
+            guard let self else {
+                return
+            }
+            self.dynamicTypeResults[key] = scales
+            guard (self.selectedIndex ?? -1) == key else {
+                return
+            }
+            UIView.animate(withDuration: AnimationTime.small) {
+                self.updateHeader()
+                self.view.layoutIfNeeded()
+            }
+        }
     }
 
     func selectPreset(at index: Int) {
@@ -127,7 +346,9 @@ private extension PageController {
             return
         }
         selectedIndex = index
+        updateHeader()
         showContent()
+        checkDynamicType()
     }
 
     @objc
@@ -143,6 +364,7 @@ private extension PageController {
         let picker = UIHostingController(rootView: PresetPickerView(
             title: page.name,
             titles: page.presets.map { $0.preset.title },
+            tags: page.presets.indices.map { page.presetTags(at: $0) },
             selectedIndex: selectedIndex,
             onSelect: { [weak self] index in
                 self?.dismiss(animated: true)

@@ -35,6 +35,23 @@ public final class Playbook {
     /// По умолчанию `false`.
     public var hidesNavigationBarForExternalScreens = false
 
+    /// Автоматически помечать страницы и пресеты тегами `.swiftUI` / `.uiKit` по способу создания:
+    /// `swiftUI:` — SwiftUI; `view:`, `tableCell:`, `collectionCell:` — UIKit; ячейки — ещё и `.cell`.
+    /// Пресеты `container:` и страницы старого API (`config:`) автотег не получают.
+    /// Ручной тег с тем же названием важнее автоматического. Задавайте до `start`/`show`. По умолчанию `true`.
+    public var automaticFrameworkTags = true
+
+    /// Проверять при открытии страницы, меняется ли размер компонента с Dynamic Type
+    /// (категории — `dynamicTypeCheckRange`). Если не меняется — в шапке страницы появляется пометка.
+    /// Для проверки создаются ещё два невидимых экземпляра компонента: выключите,
+    /// если создание компонента имеет побочные эффекты. По умолчанию `true`.
+    public var checksDynamicType = true
+
+    /// Категории размера шрифта, между которыми сравнивается размер компонента при проверке Dynamic Type.
+    /// Если приложение ограничивает Dynamic Type (например, `.large ... .extraLarge`), задайте тот же диапазон,
+    /// иначе пометка будет ложной. По умолчанию `.large ... .accessibilityExtraLarge` (L и AX3).
+    public var dynamicTypeCheckRange: ClosedRange<UIContentSizeCategory> = .large ... .accessibilityExtraLarge
+
     /// Скрывать таб-бар плейбука над экранами приложения, которые flow-координаторы пушат в стек плейбука
     /// (через `hidesBottomBarWhenPushed`). По умолчанию `false`.
     public var hidesTabBarForExternalScreens = false

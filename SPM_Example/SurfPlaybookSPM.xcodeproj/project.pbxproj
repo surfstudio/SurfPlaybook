@@ -3,10 +3,11 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 52;
+	objectVersion = 60;
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0124DD8A30D1372D00168E26 /* PageScreenChapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0124DD8930D1372D00168E26 /* PageScreenChapter.swift */; };
 		90F388B0263C57D9005AB9DE /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90F388AF263C57D9005AB9DE /* AppDelegate.swift */; };
 		90F388B9263C57DA005AB9DE /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 90F388B8263C57DA005AB9DE /* Assets.xcassets */; };
 		90F388BC263C57DA005AB9DE /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 90F388BA263C57DA005AB9DE /* LaunchScreen.storyboard */; };
@@ -18,6 +19,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		0124DD8930D1372D00168E26 /* PageScreenChapter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PageScreenChapter.swift; sourceTree = "<group>"; };
 		90F388AC263C57D9005AB9DE /* SurfPlaybookSPM.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SurfPlaybookSPM.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		90F388AF263C57D9005AB9DE /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		90F388B8263C57DA005AB9DE /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -84,6 +86,7 @@
 			children = (
 				90F42CF32641871A00C681B8 /* TestChapter.swift */,
 				A1D5C0DE0000000000000001 /* DSLChapter.swift */,
+				0124DD8930D1372D00168E26 /* PageScreenChapter.swift */,
 			);
 			path = Chapters;
 			sourceTree = "<group>";
@@ -179,6 +182,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				0124DD8A30D1372D00168E26 /* PageScreenChapter.swift in Sources */,
 				90F388B0263C57D9005AB9DE /* AppDelegate.swift in Sources */,
 				90F42CF42641871A00C681B8 /* TestChapter.swift in Sources */,
 				A1D5C0DE0000000000000002 /* DSLChapter.swift in Sources */,

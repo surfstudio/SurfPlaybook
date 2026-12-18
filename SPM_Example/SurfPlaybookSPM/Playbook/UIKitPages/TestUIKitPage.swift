@@ -18,6 +18,10 @@ final class TestUIKitPage: PlaybookUIKitPage {
         return "Test page"
     }
 
+    var tags: [PlaybookTag] {
+        return [.new]
+    }
+
     var viewModel: UIKitPageViewModel {
         return TestUIKitPageViewModel()
     }

@@ -19,6 +19,7 @@ extension ControlsChapter {
             (UITextFieldFactoryPreset.email, UITextFieldFactory.generate(for: .email)),
             (UITextFieldFactoryPreset.password, UITextFieldFactory.generate(for: .password))
         ]
+        page.tags = [.uiKit]
         return page
     }
 

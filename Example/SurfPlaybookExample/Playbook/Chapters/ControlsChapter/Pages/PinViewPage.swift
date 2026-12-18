@@ -19,6 +19,7 @@ extension ControlsChapter {
         page.presets = PinViewFactoryPreset.allCases.map { preset in
             (preset: preset, config: HPinViewFactory.generate(for: preset))
         }
+        page.tags = [.swiftUI]
 
         return page
     }
@@ -31,6 +32,7 @@ extension ControlsChapter {
         page.presets = PinViewFactoryPreset.allCases.map { preset in
             (preset: preset, config: VPinViewFactory.generate(for: preset))
         }
+        page.tags = [.swiftUI, .new]
 
         return page
     }

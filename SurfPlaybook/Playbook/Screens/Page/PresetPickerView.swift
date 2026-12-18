@@ -14,6 +14,8 @@ struct PresetPickerView: View {
 
     let title: String
     let titles: [String]
+    /// Теги каждого пресета, в порядке `titles`
+    var tags: [[PlaybookTag]] = []
     let selectedIndex: Int?
     let onSelect: (Int) -> Void
     let onCancel: () -> Void
@@ -28,7 +30,7 @@ struct PresetPickerView: View {
                 ScrollView {
                     LazyVStack(spacing: 0) {
                         ForEach(Array(titles.enumerated()), id: \.offset) { index, title in
-                            row(title: title, isSelected: index == selectedIndex) {
+                            row(title: title, tags: tags[safe: index] ?? [], isSelected: index == selectedIndex) {
                                 onSelect(index)
                             }
                             .id(index)
@@ -68,12 +70,17 @@ private extension PresetPickerView {
         .frame(height: 52)
     }
 
-    func row(title: String, isSelected: Bool, action: @escaping () -> Void) -> some View {
+    func row(title: String, tags: [PlaybookTag], isSelected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack {
-                Text(title)
-                    .playbookStyle(.textRegular16)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                HStack(spacing: 8) {
+                    Text(title)
+                        .playbookStyle(.textRegular16)
+                    ForEach(tags, id: \.self) { tag in
+                        TagChip(tag: tag)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 if isSelected {
                     Image(systemName: "checkmark")
                         .foregroundColor(PlaybookColor.active)

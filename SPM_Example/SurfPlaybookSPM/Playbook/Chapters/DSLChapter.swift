@@ -17,12 +17,13 @@ enum DSLChapter {
     static func build() -> PlaybookChapter {
         PlaybookChapter("DSL") {
             // SwiftUI-пресеты, сгенерированные циклом, + условный пресет
+            // тег отдельного пресета; SwiftUI проставится автоматически
             PlaybookPage("Dots", description: "for + if в билдере") {
                 for count in [3, 5, 7] {
                     PlaybookPreset("\(count) dots") { DotsView(count: count) }
                 }
                 if showExperimental {
-                    PlaybookPreset("Experimental", width: 240) {
+                    PlaybookPreset("Experimental", tags: [.new], width: 240) {
                         DotsView(count: 12).tint(.purple)
                     }
                 }
@@ -36,7 +37,9 @@ enum DSLChapter {
                             makeButton(style: style)
                         })
                     } else {
-                        PlaybookPreset(style.title, view: { makeButton(style: style) })
+                        PlaybookPreset(style.title, tags: style == .plain ? [.deprecated] : [], view: {
+                            makeButton(style: style)
+                        })
                     }
                 }
             }
@@ -49,6 +52,7 @@ enum DSLChapter {
             }
 
             // Ячейка таблицы
+            // ячейка без width: тянется по ширине холста, в том числе симулируемой
             PlaybookPage("Cell", description: "UITableViewCell") {
                 PlaybookPreset("Title", tableCell: DemoTableCell.self, registerType: .class) { cell, _ in
                     cell.textLabel?.text = "Только заголовок"

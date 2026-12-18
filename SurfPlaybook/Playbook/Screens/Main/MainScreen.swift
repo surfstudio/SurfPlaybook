@@ -10,21 +10,36 @@ import SwiftUI
 
 // MARK: - Model
 
-/// Состояние главного экрана: главы и поиск по страницам и пресетам
+/// Состояние главного экрана: главы, поиск по страницам и пресетам, фильтр по тегам
 final class MainScreenModel: ObservableObject {
 
     // MARK: - Properties
 
     @Published var isSearching = false
     @Published var searchText = ""
+    /// Выбранные теги: страница видна, если хоть один из них есть у неё или у её пресета
+    @Published var selectedTags: Set<PlaybookTag> = []
 
-    /// Главы с учётом поиска
+    /// Все теги страниц и пресетов, в порядке появления
+    let allTags: [PlaybookTag]
+
+    /// Главы с учётом поиска и фильтра по тегам
     var chapters: [ChapterModel] {
-        guard isSearching, !searchText.isEmpty else {
+        let text = isSearching ? searchText : ""
+        let tags = selectedTags
+        guard !text.isEmpty || !tags.isEmpty else {
             return allChapters
         }
         return allChapters
-            .map { ChapterModel(id: $0.id, name: $0.name, pages: $0.pages.filter { $0.isContain(text: searchText) }) }
+            .map { chapter in
+                ChapterModel(id: chapter.id,
+                             name: chapter.name,
+                             pages: chapter.pages.filter { page in
+                                 (text.isEmpty || page.isContain(text: text))
+                                     && (tags.isEmpty || page.playbookPage.matches(anyOf: tags))
+                             },
+                             filterTags: tags)
+            }
             .filter { !$0.pages.isEmpty }
     }
 
@@ -40,6 +55,7 @@ final class MainScreenModel: ObservableObject {
 
     init(chapters: [PlaybookChapter]) {
         self.allChapters = chapters.map { ChapterModel(from: $0) }
+        self.allTags = chapters.flatMap { $0.pages.flatMap(\.allTags) }.uniqued()
     }
 
     // MARK: - Methods
@@ -51,6 +67,14 @@ final class MainScreenModel: ObservableObject {
     func closeSearch() {
         searchText = ""
         isSearching = false
+    }
+
+    func toggle(tag: PlaybookTag) {
+        if selectedTags.contains(tag) {
+            selectedTags.remove(tag)
+        } else {
+            selectedTags.insert(tag)
+        }
     }
 
 }
@@ -74,6 +98,9 @@ struct MainScreen: View {
                 SearchField(text: $model.searchText, onCancel: model.closeSearch)
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
+            if !model.allTags.isEmpty {
+                tagFilter
+            }
             content
         }
         .animation(.easeInOut(duration: AnimationTime.small), value: model.isSearching)
@@ -85,6 +112,20 @@ struct MainScreen: View {
 // MARK: - Private
 
 private extension MainScreen {
+
+    var tagFilter: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(model.allTags, id: \.self) { tag in
+                    TagFilterChip(tag: tag, isSelected: model.selectedTags.contains(tag)) {
+                        model.toggle(tag: tag)
+                    }
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+        }
+    }
 
     @ViewBuilder
     var content: some View {
@@ -101,7 +142,10 @@ private extension MainScreen {
                     ForEach(chapters) { chapter in
                         ChapterRow(chapter: chapter,
                                    onPageSelect: { page, presetIndex in
-                                       select { onPageSelect(page.playbookPage, presetIndex) }
+                                       // при фильтре по тегу пресета страница открывается сразу на нём
+                                       let index = presetIndex
+                                           ?? page.playbookPage.presetIndex(matching: chapter.filterTags)
+                                       select { onPageSelect(page.playbookPage, index) }
                                    },
                                    onShowAll: {
                                        select { onChapterSelect(chapter) }

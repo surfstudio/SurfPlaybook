@@ -14,7 +14,8 @@ public enum PlaybookSizing: Equatable {
     case intrinsic
     /// Фиксированный размер. `nil` по оси означает размер по контенту.
     case fixed(width: CGFloat?, height: CGFloat?)
-    /// Компонент растягивается на всю ширину экрана страницы (по safe area).
+    /// Компонент растягивается на всю ширину холста экрана страницы (по safe area),
+    /// в том числе на симулируемую ширину.
     /// Высота - по контенту либо фиксированная.
     case fillWidth(height: CGFloat? = nil)
 }
@@ -28,9 +29,8 @@ public class ViewContainer<View: UIView>: UIView {
     private let sizing: PlaybookSizing
     private let insets: UIEdgeInsets
 
-    /// Ширина для `.fillWidth`, когда контейнер ещё не добавлен в иерархию (например, при снимке)
-    private lazy var fallbackWidthConstraint = widthAnchor.constraint(equalToConstant: UIScreen.main.bounds.width)
-    private var superviewWidthConstraint: NSLayoutConstraint?
+    /// Ширина для `.fillWidth`: по супервью, а вне иерархии (например, при снимке) — по экрану
+    private lazy var fillWidthBinding = FillWidthBinding(view: self)
 
     // MARK: - Initialization
 
@@ -79,16 +79,7 @@ public class ViewContainer<View: UIView>: UIView {
         guard case .fillWidth = sizing else {
             return
         }
-        superviewWidthConstraint?.isActive = false
-        superviewWidthConstraint = nil
-        guard let superview = superview else {
-            fallbackWidthConstraint.isActive = true
-            return
-        }
-        fallbackWidthConstraint.isActive = false
-        let constraint = widthAnchor.constraint(equalTo: superview.safeAreaLayoutGuide.widthAnchor)
-        constraint.isActive = true
-        superviewWidthConstraint = constraint
+        fillWidthBinding.update()
     }
 
 }
@@ -122,7 +113,7 @@ extension ViewContainer: PlaybookContainer {
         case let .fillWidth(height):
             activateSize(width: nil, height: height)
             if superview == nil {
-                fallbackWidthConstraint.isActive = true
+                fillWidthBinding.update()
             }
         }
 
