@@ -17,7 +17,10 @@ struct ChapterModel: Identifiable {
     init(from chapter: PlaybookChapter) {
         self.id = ObjectIdentifier(chapter)
         self.name = chapter.name
-        self.pages = chapter.pages.map { PageModel(from: $0) }
+        let chapterID = ObjectIdentifier(chapter)
+        self.pages = chapter.pages.enumerated().map { index, page in
+            PageModel(from: page, id: .init(chapter: chapterID, index: index))
+        }
     }
 
     init(id: ObjectIdentifier, name: String, pages: [PageModel]) {
@@ -29,8 +32,18 @@ struct ChapterModel: Identifiable {
 }
 
 /// Страница компонента в карусели или сетке
-struct PageModel {
+struct PageModel: Identifiable {
 
+    /// Идентичность страницы — её позиция в исходной главе.
+    ///
+    /// Не зависит от фильтрации поиском: иначе на месте отфильтрованной карточки SwiftUI переиспользует
+    /// вьюху другой страницы и не вызывает у неё `onAppear`. Название с описанием не подходят — могут совпадать.
+    struct ID: Hashable {
+        let chapter: ObjectIdentifier
+        let index: Int
+    }
+
+    let id: ID
     let name: String
     let playbookPage: PlaybookPage
 
@@ -42,7 +55,8 @@ struct PageModel {
         [name, playbookPage.description] + presetTitles
     }
 
-    init(from page: PlaybookPage) {
+    init(from page: PlaybookPage, id: ID) {
+        self.id = id
         self.name = page.name
         self.playbookPage = page
     }

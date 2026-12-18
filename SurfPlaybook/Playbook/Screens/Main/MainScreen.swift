@@ -151,7 +151,7 @@ private struct ChapterRow: View {
 
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(spacing: 0) {
-                    ForEach(Array(chapter.pages.enumerated()), id: \.offset) { _, page in
+                    ForEach(chapter.pages) { page in
                         PageCard(page: page) { presetIndex in
                             onPageSelect(page, presetIndex)
                         }

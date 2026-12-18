@@ -5,12 +5,15 @@
 //  Created by Nikita Korobeinikov on 14.12.2026.
 //
 
+import Combine
 import SwiftUI
 
 /// Карточка превью страницы: на главном экране (карусель) и на экране главы (сетка).
 ///
 /// - Снимок запрашивается лениво при появлении карточки; `PlaybookSnapshotsCache` откладывает рендер
 ///   до окончания скролла.
+/// - Карточка слушает готовность только своего снимка (`snapshotReady` с фильтром по ключу) и хранит его
+///   в локальном состоянии: готовый снимок одной страницы не пересчитывает остальные карточки.
 /// - Пока снимка нет, показывается индикатор загрузки.
 /// - При `presets.count > 1` — бейдж с количеством пресетов и контекстное меню для перехода сразу к пресету.
 struct PageCard: View {
@@ -32,7 +35,19 @@ struct PageCard: View {
     /// Выбор страницы; индекс пресета задан, если страница открыта из контекстного меню
     let onSelect: (_ presetIndex: Int?) -> Void
 
-    @ObservedObject private var cache = PlaybookSnapshotsCache.shared
+    // MARK: - Private Properties
+
+    private let cache = PlaybookSnapshotsCache.shared
+    @State private var snapshot: Snapshot
+
+    // MARK: - Initialization
+
+    init(page: PageModel, onSelect: @escaping (_ presetIndex: Int?) -> Void) {
+        self.page = page
+        self.onSelect = onSelect
+        // готовый снимок показывается сразу, без промежуточного лоадера
+        self._snapshot = State(initialValue: Snapshot(page: page.playbookPage, in: .shared))
+    }
 
     // MARK: - View
 
@@ -49,7 +64,15 @@ struct PageCard: View {
             .inset(by: Constants.inset))
         .modifier(PresetsContextMenu(page: page, onSelect: onSelect))
         .onAppear {
+            guard case .loading = snapshot else {
+                return
+            }
+            // пока карточка была вне экрана, снимок мог стать готовым
+            snapshot = Snapshot(page: page.playbookPage, in: cache)
             cache.add(page: page.playbookPage)
+        }
+        .onReceive(cache.snapshotReady.filter { [key = page.playbookPage.snapshotKey] in $0 == key }) { _ in
+            snapshot = .ready(cache.get(page: page.playbookPage))
         }
         .accessibilityIdentifier("page.\(page.name)")
     }
@@ -62,7 +85,7 @@ private extension PageCard {
 
     var card: some View {
         VStack(alignment: .leading, spacing: 0) {
-            snapshot
+            snapshotView
                 .frame(maxWidth: .infinity)
                 .frame(height: Constants.imageHeight)
             Spacer(minLength: 0)
@@ -85,13 +108,14 @@ private extension PageCard {
     }
 
     @ViewBuilder
-    var snapshot: some View {
-        if cache.contains(page: page.playbookPage) {
-            if let image = cache.get(page: page.playbookPage) {
+    var snapshotView: some View {
+        switch snapshot {
+        case .loading:
+            ProgressView()
+        case .ready(let image):
+            if let image {
                 SnapshotImage(image: image)
             }
-        } else {
-            ProgressView()
         }
     }
 
@@ -108,6 +132,21 @@ private extension PageCard {
                 .padding(8)
                 .accessibilityLabel("\(count) presets")
         }
+    }
+
+}
+
+// MARK: - Snapshot
+
+/// Состояние снимка карточки
+private enum Snapshot {
+
+    case loading
+    /// Снимок готов; `nil` — рендер не удался
+    case ready(UIImage?)
+
+    init(page: PlaybookPage, in cache: PlaybookSnapshotsCache) {
+        self = cache.contains(page: page) ? .ready(cache.get(page: page)) : .loading
     }
 
 }
