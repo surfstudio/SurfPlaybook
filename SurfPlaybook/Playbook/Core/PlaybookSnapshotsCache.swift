@@ -11,15 +11,21 @@ import Combine
 /// Кэш снапшотов страниц.
 ///
 /// Работает только на главном потоке: чтение, запись и отправка
-/// `objectWillChange` выполняются на main.
+/// `snapshotReady` выполняются на main.
+/// Готовность снимка публикуется по ключу страницы, а не через `ObservableObject`:
+/// так обновляется только карточка этой страницы, а не все карточки сразу.
 /// Генерация снапшотов откладывается в `RunLoop.Mode.default`, чтобы не нагружать
 /// главный поток во время активного скролла.
-final class PlaybookSnapshotsCache: ObservableObject {
+final class PlaybookSnapshotsCache {
 
     // MARK: - Shared
 
     static let shared = PlaybookSnapshotsCache()
 
+    // MARK: - Internal Properties
+
+    /// Ключ страницы (`PlaybookPage.snapshotKey`), снимок которой только что сохранён в кэш
+    let snapshotReady = PassthroughSubject<String, Never>()
 
     // MARK: - Private Properties
 
@@ -56,8 +62,8 @@ final class PlaybookSnapshotsCache: ObservableObject {
                         return
                     }
                     self.inProgressKeys.remove(key)
-                    self.objectWillChange.send()
                     self.snapshots.updateValue(snapshot, forKey: key)
+                    self.snapshotReady.send(key)
                 }
                 if Thread.isMainThread {
                     save()
@@ -83,10 +89,11 @@ final class PlaybookSnapshotsCache: ObservableObject {
 
 }
 
-// MARK: - Private Extensions
+// MARK: - PlaybookPage
 
-private extension PlaybookPage {
+extension PlaybookPage {
 
+    /// Ключ снимка страницы в кэше
     var snapshotKey: String {
         "\(name)-\(description)"
     }

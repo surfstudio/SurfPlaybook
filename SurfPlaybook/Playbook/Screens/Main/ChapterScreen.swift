@@ -27,7 +27,7 @@ struct ChapterScreen: View {
     var body: some View {
         ScrollView {
             LazyVGrid(columns: columns, spacing: 0) {
-                ForEach(Array(chapter.pages.enumerated()), id: \.offset) { _, page in
+                ForEach(chapter.pages) { page in
                     PageCard(page: page) { presetIndex in
                         onPageSelect(page.playbookPage, presetIndex)
                     }
