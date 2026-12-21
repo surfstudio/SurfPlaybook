@@ -9,6 +9,7 @@
 - **изменено** иконка огонька в ячейке превью заменена на контрастный бейдж с количеством пресетов (при `presets.count > 1`)
 - **исправлено** высота карусели в `ChapterTableViewCell` приведена в соответствие с высотой карточек (`209 pt`), а горизонтальная позиция скролла сохраняется и восстанавливается для каждой главы при переиспользовании ячеек
 - **добавлен** декларативный DSL на `resultBuilder`: `PlaybookBuilder`, `PlaybookPreset`, `PlaybookPage(_:description:presets:)`, `PlaybookChapter(_:pages:)`, `Playbook.add(chapters:)`; поддерживаются `if`/`else`, `switch`, `for`, `#available`, старые страницы можно использовать внутри DSL
+- **добавлен** DSL для flow-координаторов: `PlaybookFlow` (запуск с верхним контроллером, `PlaybookFlow.retaining` с удержанием координатора), `PlaybookFlowGroup`, `Playbook.addFlows {}`
 - **добавлены** инициализаторы `PlaybookPage(name:description:presets:...)` для пресетов из `CaseIterable`-перечислений (варианты `swiftUI:`, `view:`, `container:`), `title` по умолчанию = `rawValue` для `String`-перечислений
 - **добавлен** параметр `preview:` в DSL и `CaseIterable`-инициализаторах `PlaybookPage`: превью страницы можно задать отдельно от пресетов, как раньше через `config`
 - **добавлены** опции `ViewContainer`: `sizing` (`PlaybookSizing`: `.intrinsic`, `.fixed`, `.fillWidth`), `insets`, `backgroundColor`; `init(_:width:height:)` сохранен
