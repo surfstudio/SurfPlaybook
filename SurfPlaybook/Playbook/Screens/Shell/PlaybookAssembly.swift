@@ -73,7 +73,7 @@ private extension PlaybookAssembly {
 
     func makeUIKitPages() -> UIViewController {
         let items = Playbook.shared.uiKitPages.map { page in
-            MenuItem(id: page.id, title: page.name) { [weak self] in
+            MenuItem(id: page.id, title: page.name, tags: page.tags) { [weak self] in
                 self?.navigator.push(UIKitPageController(page: page))
             }
         }

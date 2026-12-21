@@ -24,13 +24,16 @@ public class CollectionViewCellContainer<Cell: PlaybookCollectionCell>: UIView, 
 
     private lazy var collectionView = PlaybookCollectionView(
         frame: .init(origin: .zero,
-                     size: .init(width: UIScreen.main.bounds.width, height: containerHeight)),
+                     size: .init(width: width ?? UIScreen.main.bounds.width, height: containerHeight)),
         collectionViewLayout: makeCompositionalLayout()
     )
 
     private let configureCell: CellConfigurator
     private let itemSize: NSCollectionLayoutSize
     private let containerHeight: CGFloat
+    /// Ширина контейнера, `nil` — по ширине холста экрана страницы
+    private let width: CGFloat?
+    private lazy var fillWidthBinding = FillWidthBinding(view: self)
 
     // MARK: - Initialization
 
@@ -40,14 +43,18 @@ public class CollectionViewCellContainer<Cell: PlaybookCollectionCell>: UIView, 
     ///   - itemSize: Размер ячейки для `UICompositionalLayout`
     ///   - containerHeight: Высота всего контейнера.
     ///   Должна быть чуть больше ожидаемой высоты ячейки, чтобы не испортить снапшот.
+    ///   - width: Ширина контейнера. При `nil` контейнер растягивается на ширину холста экрана страницы
+    ///     (в том числе на симулируемую ширину), а для снимка превью — на ширину экрана.
     ///   - registerType: Тип регистрации ячейки  `CellRegisterType`
     ///   - configureCell: Замыкание, которое вызывается в методе `collectionView:cellForItemAt:`
     ///   , позволяет сконфигурировать контент ячейки.
     public init(itemSize: NSCollectionLayoutSize,
                 containerHeight: CGFloat,
+                width: CGFloat? = nil,
                 registerType: CellRegisterType = .nib,
                 configureCell: @escaping CellConfigurator) {
         self.containerHeight = containerHeight
+        self.width = width
         self.itemSize = itemSize
         self.configureCell = configureCell
         super.init(frame: .zero)
@@ -66,6 +73,15 @@ public class CollectionViewCellContainer<Cell: PlaybookCollectionCell>: UIView, 
 
     required init?(coder aDecoder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    // MARK: - UIView
+
+    override public func didMoveToSuperview() {
+        super.didMoveToSuperview()
+        if width == nil {
+            fillWidthBinding.update()
+        }
     }
 
     // MARK: - UICollectionViewDataSource
@@ -100,9 +116,13 @@ extension CollectionViewCellContainer: PlaybookContainer {
             collectionView.leadingAnchor.constraint(equalTo: leadingAnchor),
             collectionView.trailingAnchor.constraint(equalTo: trailingAnchor),
             collectionView.heightAnchor.constraint(equalToConstant: containerHeight),
-            widthAnchor.constraint(equalToConstant: UIScreen.main.bounds.width),
             heightAnchor.constraint(greaterThanOrEqualToConstant: 1.0)
         ])
+        if let width {
+            widthAnchor.constraint(equalToConstant: width).isActive = true
+        } else {
+            fillWidthBinding.update()
+        }
 
         return self
     }

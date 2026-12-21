@@ -18,6 +18,12 @@
 "Main.EmptyState.message" = "There is nothing here yet :(";
 "Main.ShowAll.title" = "All";
 
+"Page.Tools.systemSize" = "System";
+"Page.Tools.autoWidth" = "Auto";
+"Page.Header.preset" = "Preset:";
+"Page.DynamicType.fixed" = "Same size at %@ and %@";
+"Page.Tools.customWidth" = "Custom";
+
 "Settings.ColoredBackground.name" = "Colored background";
 
 "Common.Titles.cancel" = "Cancel";

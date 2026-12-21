@@ -29,7 +29,8 @@ struct ChapterScreen: View {
             LazyVGrid(columns: columns, spacing: 0) {
                 ForEach(chapter.pages) { page in
                     PageCard(page: page) { presetIndex in
-                        onPageSelect(page.playbookPage, presetIndex)
+                        let index = presetIndex ?? page.playbookPage.presetIndex(matching: chapter.filterTags)
+                        onPageSelect(page.playbookPage, index)
                     }
                 }
             }

@@ -15,3 +15,13 @@ extension Array {
     }
 
 }
+
+extension Array where Element: Hashable {
+
+    /// Элементы без повторов с сохранением порядка первого появления
+    func uniqued() -> [Element] {
+        var seen = Set<Element>()
+        return filter { seen.insert($0).inserted }
+    }
+
+}
