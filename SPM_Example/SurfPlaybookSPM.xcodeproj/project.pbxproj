@@ -13,6 +13,7 @@
 		90F388CD263C593B005AB9DE /* SurfPlaybook in Frameworks */ = {isa = PBXBuildFile; productRef = 90F388CC263C593B005AB9DE /* SurfPlaybook */; };
 		90F42CF42641871A00C681B8 /* TestChapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90F42CF32641871A00C681B8 /* TestChapter.swift */; };
 		90F42CF82641883D00C681B8 /* TestUIKitPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90F42CF72641883D00C681B8 /* TestUIKitPage.swift */; };
+		A1D5C0DE0000000000000002 /* DSLChapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D5C0DE0000000000000001 /* DSLChapter.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -23,6 +24,7 @@
 		90F388BD263C57DA005AB9DE /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		90F42CF32641871A00C681B8 /* TestChapter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestChapter.swift; sourceTree = "<group>"; };
 		90F42CF72641883D00C681B8 /* TestUIKitPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestUIKitPage.swift; sourceTree = "<group>"; };
+		A1D5C0DE0000000000000001 /* DSLChapter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DSLChapter.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -78,6 +80,7 @@
 			isa = PBXGroup;
 			children = (
 				90F42CF32641871A00C681B8 /* TestChapter.swift */,
+				A1D5C0DE0000000000000001 /* DSLChapter.swift */,
 			);
 			path = Chapters;
 			sourceTree = "<group>";
@@ -167,6 +170,7 @@
 			files = (
 				90F388B0263C57D9005AB9DE /* AppDelegate.swift in Sources */,
 				90F42CF42641871A00C681B8 /* TestChapter.swift in Sources */,
+				A1D5C0DE0000000000000002 /* DSLChapter.swift in Sources */,
 				90F42CF82641883D00C681B8 /* TestUIKitPage.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
