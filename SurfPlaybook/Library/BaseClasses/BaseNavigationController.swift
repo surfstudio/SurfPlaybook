@@ -23,6 +23,17 @@ final class BaseNavigationController: UINavigationController {
         super.viewDidLoad()
         configureAppearance()
         self.delegate = self
+        // Свайп «назад» должен работать и при скрытом навбаре (экраны приложения со своей кнопкой «назад»)
+        interactivePopGestureRecognizer?.delegate = self
+    }
+
+    // MARK: - UINavigationController
+
+    override func pushViewController(_ viewController: UIViewController, animated: Bool) {
+        if Playbook.shared.hidesTabBarForExternalScreens, !(viewController is PlaybookOwnScreen) {
+            viewController.hidesBottomBarWhenPushed = true
+        }
+        super.pushViewController(viewController, animated: animated)
     }
 
 }
@@ -30,6 +41,21 @@ final class BaseNavigationController: UINavigationController {
 // MARK: - Private Methods
 
 private extension BaseNavigationController {
+
+    /// Показывает навбар над экранами плейбука и скрывает над экранами приложения,
+    /// если включено `Playbook.hidesNavigationBarForExternalScreens`
+    func updateNavigationBarVisibility(for viewController: UIViewController, animated: Bool) {
+        guard Playbook.shared.hidesNavigationBarForExternalScreens else {
+            return
+        }
+        guard let ownScreen = viewController as? PlaybookOwnScreen else {
+            setNavigationBarHidden(true, animated: animated)
+            return
+        }
+        if !ownScreen.managesNavigationBarVisibility {
+            setNavigationBarHidden(false, animated: animated)
+        }
+    }
 
     func configureAppearance() {
         let appearance = UINavigationBarAppearance()
@@ -62,6 +88,34 @@ extension BaseNavigationController: UINavigationControllerDelegate {
             ?? navigationController.topViewController?.navigationItem.backButtonTitle
         navigationController.topViewController?.navigationItem.backButtonTitle = title
         navigationController.topViewController?.navigationItem.backButtonDisplayMode = .minimal
+
+        updateNavigationBarVisibility(for: viewController, animated: animated)
+        // При отмене интерактивного «назад» остаётся прежний экран: возвращаем навбар под него
+        transitionCoordinator?.notifyWhenInteractionChanges { [weak self] context in
+            guard context.isCancelled, let self, let top = self.topViewController else {
+                return
+            }
+            self.updateNavigationBarVisibility(for: top, animated: false)
+        }
+    }
+
+    func navigationController(_ navigationController: UINavigationController,
+                              didShow viewController: UIViewController,
+                              animated: Bool) {
+        updateNavigationBarVisibility(for: viewController, animated: false)
+    }
+
+}
+
+// MARK: - UIGestureRecognizerDelegate
+
+extension BaseNavigationController: UIGestureRecognizerDelegate {
+
+    func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+        guard gestureRecognizer === interactivePopGestureRecognizer else {
+            return true
+        }
+        return viewControllers.count > 1 && transitionCoordinator == nil
     }
 
 }

@@ -20,12 +20,21 @@ enum DSLFlows {
                 top.present(alert, animated: true)
             }
 
-            // Запуск с удержанием координатора до следующего старта
-            PlaybookFlow.retaining("Retained coordinator") { top in
+            // Push в навигационный стек плейбука от верхнего контроллера.
+            // Экран со своей кнопкой «назад»: навбар и таб-бар плейбука над ним скрыты
+            // (`hidesNavigationBarForExternalScreens`, `hidesTabBarForExternalScreens` в AppDelegate)
+            PlaybookFlow("Push") { top in
+                top.navigationController?.pushViewController(ExternalScreenController(), animated: true)
+            }
+
+            // Запуск с удержанием координатора до следующего старта, clear() или dismiss()
+            PlaybookFlow.retaining("Retained coordinator", start: { top in
                 let coordinator = DemoFlowCoordinator()
                 coordinator.start(in: top)
                 return coordinator
-            }
+            }, onRelease: { coordinator in
+                coordinator.finish()
+            })
 
             // Группа с циклом и вложенной группой
             PlaybookFlowGroup("Colors") {
@@ -35,7 +44,8 @@ enum DSLFlows {
                     }
                 }
                 PlaybookFlowGroup("Nested") {
-                    PlaybookFlow("Gray") { top in
+                    // удержание без onRelease, однострочное замыкание
+                    PlaybookFlow.retaining("Gray") { top in
                         DemoFlowCoordinator(color: .systemGray).start(in: top)
                     }
                 }
@@ -68,6 +78,15 @@ private final class DemoFlowCoordinator {
         self.color = color
     }
 
+    deinit {
+        print("[DSLFlows] DemoFlowCoordinator deinit")
+    }
+
+    /// Вызывается из `onRelease`: здесь приложение снимает DI-скоупы, подписки и т.п.
+    func finish() {
+        print("[DSLFlows] DemoFlowCoordinator finish (onRelease)")
+    }
+
     @discardableResult
     func start(in top: UIViewController) -> DemoFlowCoordinator {
         let controller = UIViewController()
@@ -83,6 +102,25 @@ private final class DemoFlowCoordinator {
         ])
         top.present(controller, animated: true)
         return self
+    }
+
+}
+
+/// Имитация экрана приложения со своей кнопкой «назад» и без системного навбара
+private final class ExternalScreenController: UIViewController {
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = .systemTeal
+        let back = UIButton(configuration: .plain(), primaryAction: UIAction(title: "‹ Назад") { [weak self] _ in
+            self?.navigationController?.popViewController(animated: true)
+        })
+        back.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(back)
+        NSLayoutConstraint.activate([
+            back.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 8),
+            back.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 8)
+        ])
     }
 
 }

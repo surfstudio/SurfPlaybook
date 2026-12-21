@@ -45,23 +45,9 @@ enum NavigationBarItemStyle {
     }
 }
 
-// MARK: - Methods for adding left/right buttonItems to navigationItem
+// MARK: - Methods for adding right buttonItems to navigationItem
 
 extension UIViewController {
-
-    @discardableResult
-    func addLeftBarButton(_ item: NavigationBarItemModel, animated: Bool = false) -> UIBarButtonItem {
-        let leftBarButtonItem = getBarButtonItem(by: item)
-        navigationItem.setLeftBarButton(leftBarButtonItem, animated: animated)
-        return leftBarButtonItem
-    }
-
-    @discardableResult
-    func addLeftBarButtons(_ items: [NavigationBarItemModel], animated: Bool = false) -> [UIBarButtonItem] {
-        let buttonItems = items.map { getBarButtonItem(by: $0) }
-        navigationItem.setLeftBarButtonItems(buttonItems.isEmpty ? nil : buttonItems, animated: animated)
-        return buttonItems
-    }
 
     @discardableResult
     func addRightBarButton(_ item: NavigationBarItemModel, animated: Bool = false) -> UIBarButtonItem {
